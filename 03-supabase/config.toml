@@ -1,0 +1,11 @@
+[functions.hello-world]
+verify_jwt = false
+
+[functions.ping-pong]
+verify_jwt = false
+
+[functions.ping-pong2]
+verify_jwt = false
+
+[functions.telegram-webhook]
+verify_jwt = false
