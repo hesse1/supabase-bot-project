@@ -1,12 +1,23 @@
-import { telegramApiClient } from '../adapters/telegram-bot-client.mjs';
-import { convertCurrencyUseCase } from '../application/convert-currency-use-case.mjs';
-import { getWeatherUseCase } from '../application/get-weather-use-case.mjs';
-import { startGreetingUseCase } from '../application/start-greeting-use-case.mjs';
-import { unrecognizedMessageUseCase } from '../application/unrecognized-message-use-case.mjs';
+import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
+import {
+  type ConvertCurrencyArgs,
+  convertCurrencyUseCase,
+} from '../application/convert-currency-use-case.ts';
+import { getWeatherUseCase } from '../application/get-weather-use-case.ts';
+import { startGreetingUseCase } from '../application/start-greeting-use-case.ts';
+import { unrecognizedMessageUseCase } from '../application/unrecognized-message-use-case.ts';
 
-let botUsernamePromise;
+interface TelegramUpdate {
+  message?: {
+    chat?: { id?: unknown };
+    text?: unknown;
+    from?: { first_name?: unknown };
+  };
+}
 
-function getBotUsername() {
+let botUsernamePromise: Promise<string> | undefined;
+
+function getBotUsername(): Promise<string> {
   botUsernamePromise ??= telegramApiClient.getUsername()
     .then((username) => username.toLowerCase())
     .catch((error) => {
@@ -16,10 +27,10 @@ function getBotUsername() {
   return botUsernamePromise;
 }
 
-export async function routeTelegramUpdate(update) {
+export async function routeTelegramUpdate(update: TelegramUpdate | null | undefined) {
   const message = update?.message;
   const chatId = message?.chat?.id;
-  if (!Number.isSafeInteger(chatId)) {
+  if (!message || typeof chatId !== 'number' || !Number.isSafeInteger(chatId)) {
     return;
   }
 
@@ -57,14 +68,14 @@ export async function routeTelegramUpdate(update) {
   }
 }
 
-function parseConvertArgs(args) {
+function parseConvertArgs(args: string[]): ConvertCurrencyArgs {
   if (args.length !== 3) {
     return {};
   }
 
   const [amountText, from, to] = args;
   const currencyCode = /^[a-z]{3}$/i;
-  const input = {};
+  const input: ConvertCurrencyArgs = {};
   if (/^\d+([.,]\d+)?$/.test(amountText)) {
     input.amount = Number(amountText.replace(',', '.'));
   }

@@ -1,5 +1,5 @@
-import { config } from "../../src/config.mjs";
-import { routeTelegramUpdate } from "../../src/presentation/telegram-routes.mjs";
+import { config } from "../../src/config.ts";
+import { routeTelegramUpdate } from "../../src/presentation/telegram-routes.ts";
 
 export default {
   async fetch(request: Request): Promise<Response> {
