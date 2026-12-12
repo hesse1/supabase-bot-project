@@ -1,33 +1,34 @@
-import { Hono } from 'hono';
-import { config } from '../config.mjs';
+import { telegramApiClient } from '../adapters/telegram-bot-client.mjs';
 import { convertCurrencyUseCase } from '../application/convert-currency-use-case.mjs';
 import { getWeatherUseCase } from '../application/get-weather-use-case.mjs';
 import { startGreetingUseCase } from '../application/start-greeting-use-case.mjs';
 import { unrecognizedMessageUseCase } from '../application/unrecognized-message-use-case.mjs';
 
-export const telegramRoutes = new Hono();
+let botUsernamePromise;
 
-telegramRoutes.post('/webhook', async (context) => {
-  if (
-    !config.webhookSecret ||
-    context.req.header('X-Telegram-Bot-Api-Secret-Token') !== config.webhookSecret
-  ) {
-    return context.json({ message: 'Unauthorized' }, 401);
-  }
+function getBotUsername() {
+  botUsernamePromise ??= telegramApiClient.getUsername()
+    .then((username) => username.toLowerCase())
+    .catch((error) => {
+      botUsernamePromise = undefined;
+      throw error;
+    });
+  return botUsernamePromise;
+}
 
-  const update = await context.req.json().catch(() => null);
+export async function routeTelegramUpdate(update) {
   const message = update?.message;
   const chatId = message?.chat?.id;
   if (!Number.isSafeInteger(chatId)) {
-    return context.json({ ok: true });
+    return;
   }
 
   const text = typeof message.text === 'string' ? message.text.trim() : '';
   const [firstWord, ...args] = text.split(/\s+/);
   const commandWord = firstWord.toLowerCase();
   const addressedCommand = /^(\/[a-z0-9_]+)@([a-z0-9_]+)$/.exec(commandWord);
-  if (addressedCommand && addressedCommand[2] !== context.get('botUsername')) {
-    return context.json({ ok: true });
+  if (addressedCommand && addressedCommand[2] !== await getBotUsername()) {
+    return;
   }
   const command = addressedCommand?.[1] ?? commandWord;
 
@@ -54,9 +55,7 @@ telegramRoutes.post('/webhook', async (context) => {
   } catch {
     console.error('Failed to process Telegram message');
   }
-
-  return context.json({ ok: true });
-});
+}
 
 function parseConvertArgs(args) {
   if (args.length !== 3) {
