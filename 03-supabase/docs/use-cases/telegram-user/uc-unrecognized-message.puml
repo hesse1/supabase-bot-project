@@ -1,0 +1,16 @@
+@startuml UC_FindAvailableCommands
+title Сценарий — Узнать доступные команды
+
+actor "Пользователь Telegram" as user
+participant "Бот" as bot
+
+user -> bot : Отправляет или редактирует сообщение
+activate bot
+alt Новое сообщение с обычным текстом, командой /foo, стикером или фото
+    bot --> user : Рад буду помочь, выбери команду:\n/convert <сумма> <из валюты> <в валюту> — конвертация, например /convert 100 USD EUR\n/weather <город> — погода сейчас, например /weather Минск
+else Пользователь редактирует отправленное сообщение
+    note over user, bot : Бот не отправляет ответ.
+end
+deactivate bot
+
+@enduml

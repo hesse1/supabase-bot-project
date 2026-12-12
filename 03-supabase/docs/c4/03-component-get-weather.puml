@@ -1,0 +1,29 @@
+@startuml
+!include <C4/C4_Component>
+
+title 03-supabase — Current weather (C4, level 3)
+
+Container_Boundary(telegram_webhook, "telegram-webhook") {
+    Boundary(presentation, "src/presentation/") {
+        Component(routes, "routeTelegramUpdate", "TypeScript router", "Parses Telegram updates into named scenario inputs and dispatches commands.")
+        Component(weather_presenter, "getWeatherPresenter", "Presenter", "Formats current conditions, local time, or an error message.")
+    }
+
+    Boundary(application, "src/application/") {
+        Component(weather, "getWeatherUseCase", "Use case", "Checks for a city, requests current conditions, and selects the reply.")
+    }
+
+    Boundary(adapters, "src/adapters/") {
+        Component(weather_client, "weatherApiClient", "HTTP adapter, fetch", "Fetches current weather with conditions in Russian.")
+        Component(telegram_client, "telegramApiClient", "HTTP adapter, fetch", "Calls the Telegram Bot API.")
+    }
+}
+
+System_Ext(weather_api, "WeatherAPI.com", "Provides current weather by city.")
+
+Rel_D(routes, weather, "Dispatches /weather", "execute({chatId, city})")
+Rel_U(weather, weather_presenter, "Formats the selected reply")
+Rel_D(weather, weather_client, "Requests current weather", "getCurrent(city)")
+Rel_D(weather, telegram_client, "Sends the formatted reply", "sendMessage(chatId, text)")
+Rel_D(weather_client, weather_api, "Looks up current conditions in Russian", "HTTPS GET /v1/current.json with an API key")
+@enduml

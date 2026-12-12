@@ -1,0 +1,25 @@
+@startuml
+!include <C4/C4_Container>
+
+title 03-supabase — Containers on Supabase (C4, level 2)
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Telegram user", "Chats with the bot in a direct message or group.")
+Person(operator, "Bot operator", "Registers the webhook after deploying the Edge Functions.")
+System_Ext(telegram, "Telegram", "Delivers updates and provides the Bot API.")
+System_Ext(frankfurter, "Frankfurter", "Provides currency information and exchange rates.")
+System_Ext(weather_api, "WeatherAPI.com", "Provides current weather by city.")
+
+System_Boundary(bot, "03-supabase") {
+    Container(telegram_webhook, "telegram-webhook", "Supabase Edge Function, Deno, TypeScript", "Verifies the Telegram webhook secret and handles /start, /convert, /weather, and unrecognized messages.")
+    Container(set_webhook, "set-webhook", "Supabase Edge Function, Deno, TypeScript", "Registers the Telegram webhook using PUBLIC_URL and WEBHOOK_SECRET.")
+}
+
+Rel(user, telegram, "Sends messages to the bot and reads replies")
+Rel(operator, set_webhook, "Requests webhook registration", "HTTPS POST /functions/v1/set-webhook")
+Rel(set_webhook, telegram, "Registers the public telegram-webhook URL and secret token", "HTTPS, Telegram Bot API setWebhook")
+Rel(telegram, telegram_webhook, "Delivers updates with the secret token header", "HTTPS POST /functions/v1/telegram-webhook")
+Rel(telegram_webhook, telegram, "Looks up its username for addressed commands and sends replies", "HTTPS, Telegram Bot API getMe and sendMessage")
+Rel(telegram_webhook, frankfurter, "Requests a dated rate or checks a currency code", "HTTPS GET /v2/rate/{base}/{quote} or /v2/currency/{code}")
+Rel(telegram_webhook, weather_api, "Requests current weather by city with conditions in Russian", "HTTPS GET /v1/current.json with an API key")
+@enduml

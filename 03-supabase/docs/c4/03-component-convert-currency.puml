@@ -1,0 +1,29 @@
+@startuml
+!include <C4/C4_Component>
+
+title 03-supabase — Currency conversion (C4, level 3)
+
+Container_Boundary(telegram_webhook, "telegram-webhook") {
+    Boundary(presentation, "src/presentation/") {
+        Component(routes, "routeTelegramUpdate", "TypeScript router", "Parses Telegram updates into named scenario inputs and dispatches commands.")
+        Component(convert_presenter, "convertCurrencyPresenter", "Presenter", "Formats the result or an error message.")
+    }
+
+    Boundary(application, "src/application/") {
+        Component(convert, "convertCurrencyUseCase", "Use case", "Validates the input, normalizes currency codes, and calculates the converted amount.")
+    }
+
+    Boundary(adapters, "src/adapters/") {
+        Component(rates_client, "frankfurterApiClient", "HTTP adapter, fetch", "Returns a dated rate or verifies a currency before returning a rate of 1.")
+        Component(telegram_client, "telegramApiClient", "HTTP adapter, fetch", "Calls the Telegram Bot API.")
+    }
+}
+
+System_Ext(frankfurter, "Frankfurter", "Provides currency information and exchange rates.")
+
+Rel_D(routes, convert, "Dispatches /convert", "execute({chatId, amount, from, to})")
+Rel_U(convert, convert_presenter, "Formats the selected reply")
+Rel_D(convert, rates_client, "Gets the rate or validates identical currencies", "getRate(base, quote)")
+Rel_D(convert, telegram_client, "Sends the formatted reply", "sendMessage(chatId, text)")
+Rel_D(rates_client, frankfurter, "Requests a rate or verifies a currency code", "HTTPS GET /v2/rate/{base}/{quote} or /v2/currency/{code}")
+@enduml

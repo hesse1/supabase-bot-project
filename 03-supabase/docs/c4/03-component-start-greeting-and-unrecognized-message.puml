@@ -1,0 +1,29 @@
+@startuml
+!include <C4/C4_Component>
+
+title 03-supabase — Greeting and default reply (C4, level 3)
+
+Container_Boundary(telegram_webhook, "telegram-webhook") {
+    Boundary(presentation, "src/presentation/") {
+        Component(greeting_presenter, "startGreetingPresenter", "Presenter", "Formats the greeting with command examples and an optional name.")
+        Component(routes, "routeTelegramUpdate", "TypeScript router", "Parses Telegram updates into named scenario inputs and dispatches commands.")
+        Component(fallback_presenter, "unrecognizedMessagePresenter", "Presenter", "Formats the /convert and /weather hints.")
+    }
+
+    Boundary(application, "src/application/") {
+        Component(greeting, "startGreetingUseCase", "Use case", "Sends the greeting for /start.")
+        Component(fallback, "unrecognizedMessageUseCase", "Use case", "Sends the command list for unrecognized messages.")
+    }
+
+    Boundary(adapters, "src/adapters/") {
+        Component(telegram_client, "telegramApiClient", "HTTP adapter, fetch", "Calls the Telegram Bot API.")
+    }
+}
+
+Rel_D(routes, greeting, "Dispatches /start", "execute({chatId, firstName})")
+Rel_D(routes, fallback, "Dispatches unrecognized messages", "execute({chatId})")
+Rel_U(greeting, greeting_presenter, "Formats the greeting", "greeting(firstName)")
+Rel_U(fallback, fallback_presenter, "Formats the command list", "availableCommands()")
+Rel_D(greeting, telegram_client, "Sends the greeting", "sendMessage(chatId, text)")
+Rel_D(fallback, telegram_client, "Sends the command list", "sendMessage(chatId, text)")
+@enduml

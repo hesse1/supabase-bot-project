@@ -1,0 +1,42 @@
+@startuml
+!include <C4/C4_Component>
+
+title 03-supabase — Edge Function component overview (C4, level 3)
+
+Person(operator, "Bot operator", "Registers the webhook after deploying the Edge Functions.")
+System_Ext(telegram, "Telegram", "Delivers updates and provides the Bot API.")
+
+Container_Boundary(telegram_webhook, "telegram-webhook") {
+    Component(webhook_handler, "Webhook handler", "functions/telegram-webhook/index.ts", "Accepts POST, checks the Telegram secret header against WEBHOOK_SECRET, and decodes the JSON body.")
+
+    Boundary(presentation, "src/presentation/") {
+        Component(routes, "routeTelegramUpdate", "TypeScript router", "Parses Telegram updates into named scenario inputs and dispatches commands.")
+        Component(presenters, "Scenario presenters", "TypeScript modules", "Format the selected replies as text.")
+    }
+
+    Boundary(application, "src/application/") {
+        Component(use_cases, "Use cases", "TypeScript modules", "Select replies for /start, /convert, /weather, and unrecognized messages.")
+    }
+
+    Boundary(adapters, "src/adapters/") {
+        Component(telegram_client, "telegramApiClient", "HTTP adapter, fetch", "Calls the Telegram Bot API.")
+    }
+}
+
+Container_Boundary(set_webhook, "set-webhook") {
+    Component(registration_handler, "Registration handler", "functions/set-webhook/index.ts", "Builds the public telegram-webhook URL from PUBLIC_URL.")
+    Component(registration_telegram_client, "telegramApiClient", "HTTP adapter, fetch", "Uses the same src/adapters/telegram-bot-client.ts module as telegram-webhook.")
+}
+
+Rel_D(telegram, webhook_handler, "Posts updates with the secret token header", "POST /functions/v1/telegram-webhook")
+Rel_D(webhook_handler, routes, "Passes the decoded update")
+Rel_D(routes, use_cases, "Dispatches a parsed command or an unrecognized message")
+Rel(routes, telegram_client, "Looks up the bot username for addressed commands and caches it", "getUsername()")
+Rel_U(use_cases, presenters, "Formats the selected reply")
+Rel_D(use_cases, telegram_client, "Sends formatted replies", "sendMessage(chatId, text)")
+Rel(telegram_client, telegram, "Looks up its username and sends replies", "getMe, sendMessage")
+
+Rel_D(operator, registration_handler, "Requests webhook registration", "POST /functions/v1/set-webhook")
+Rel_D(registration_handler, registration_telegram_client, "Passes the public webhook URL", "setWebhook(webhookUrl)")
+Rel(registration_telegram_client, telegram, "Registers the URL and secret token", "setWebhook")
+@enduml

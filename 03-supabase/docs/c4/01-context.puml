@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Context>
+
+title 03-supabase — System context (C4, level 1)
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Telegram user", "Chats with the bot in a direct message or group.")
+System_Ext(telegram, "Telegram", "Hosts chats and delivers updates and replies through the Bot API.")
+Person(operator, "Bot operator", "Registers the webhook after deploying the Edge Functions.")
+System(bot, "03-supabase", "Runs on Supabase Edge Functions. Greets users, converts currencies, shows current weather, and suggests available commands.")
+System_Ext(frankfurter, "Frankfurter", "Provides currency information and exchange rates.")
+System_Ext(weather_api, "WeatherAPI.com", "Provides current weather by city.")
+
+Rel(user, telegram, "Sends messages and commands and reads bot replies")
+Rel(operator, bot, "Requests webhook registration")
+Rel(telegram, bot, "Delivers incoming messages and commands as webhook updates")
+Rel(bot, telegram, "Registers the webhook, looks up the bot username, and sends replies")
+Rel(bot, frankfurter, "Requests exchange rates and checks currency codes")
+Rel(bot, weather_api, "Requests current weather by city")
+@enduml

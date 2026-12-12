@@ -1,0 +1,33 @@
+@startuml
+!include <C4/C4_Deployment>
+
+title 03-supabase — Hosted deployment on Supabase (C4, level 4)
+
+Person(operator, "Bot operator", "Registers the webhook after deployment.")
+System_Ext(telegram, "Telegram", "Delivers webhook updates and handles Bot API requests.")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
+System_Ext(weather_api, "WeatherAPI.com", "api.weatherapi.com")
+
+Deployment_Node(supabase, "Hosted Supabase project", "Supabase") {
+    Deployment_Node(gateway, "Supabase API gateway", "https://<project-ref>.supabase.co") {
+    }
+    Deployment_Node(edge_runtime, "Supabase Edge Runtime", "Deno") {
+        Container(telegram_webhook, "telegram-webhook", "Edge Function, TypeScript", "Verifies the Telegram secret and processes updates.")
+        Container(set_webhook, "set-webhook", "Edge Function, TypeScript", "Registers the webhook using PUBLIC_URL.")
+    }
+}
+
+Rel(telegram, gateway, "Delivers updates with the secret token header", "HTTPS POST /functions/v1/telegram-webhook")
+Rel(operator, gateway, "Requests webhook registration", "HTTPS POST /functions/v1/set-webhook")
+Rel(gateway, telegram_webhook, "Routes Telegram updates", "/functions/v1/telegram-webhook")
+Rel(gateway, set_webhook, "Routes registration requests", "/functions/v1/set-webhook")
+Rel(set_webhook, telegram, "Registers the public webhook URL and secret token", "HTTPS, setWebhook")
+Rel(telegram_webhook, telegram, "Looks up the bot username and sends replies", "HTTPS, getMe and sendMessage")
+Rel(telegram_webhook, frankfurter, "Requests rates and checks currencies", "HTTPS")
+Rel(telegram_webhook, weather_api, "Requests current weather", "HTTPS")
+
+note bottom of gateway
+  config.toml sets verify_jwt = false for both functions.
+  telegram-webhook checks X-Telegram-Bot-Api-Secret-Token.
+end note
+@enduml

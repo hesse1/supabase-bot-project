@@ -1,0 +1,16 @@
+@startuml UC_StartBot
+title Сценарий — Узнать возможности бота при старте
+
+actor "Пользователь Telegram" as user
+participant "Бот" as bot
+
+user -> bot : Отправляет /start
+activate bot
+alt Имя есть в профиле Telegram
+    bot --> user : 👋 Привет, Аня! Я умею конвертировать валюты и показывать погоду.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск
+else Имя отсутствует
+    bot --> user : 👋 Привет! Я умею конвертировать валюты и показывать погоду.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск
+end
+deactivate bot
+
+@enduml
