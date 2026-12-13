@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Context>
+
+title Контекст Telegram-бота
+
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Пользователь Telegram")
+System(bot, "Telegram bot", "Отвечает на /start, /weather, /time, /convert, /joke, /dog, /population и нераспознанные сообщения")
+System_Ext(telegram, "Telegram Bot API", "Передаёт Update и отправляет сообщения")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют")
+System_Ext(jokeApi, "JokeAPI", "Случайные шутки")
+System_Ext(dogApi, "Dog CEO API", "Адрес случайного фото")
+System_Ext(dogImages, "Хост изображений Dog CEO", "Файлы фотографий")
+System_Ext(worldBank, "World Bank Indicators API", "Численность населения стран по годам")
+System_Ext(geocoding, "Open-Meteo Geocoding API", "Поиск городов и часовых поясов")
+
+Rel(user, telegram, "Отправляет команды и получает ответы")
+Rel(telegram, bot, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(bot, telegram, "Регистрирует webhook и отправляет сообщения", "HTTPS/JSON")
+Rel(bot, weatherApi, "Запрашивает текущую погоду", "HTTPS/JSON")
+Rel(bot, frankfurter, "Запрашивает курс валютной пары", "HTTPS/JSON")
+Rel(bot, geocoding, "Ищет город и его часовой пояс", "HTTPS/JSON")
+Rel(bot, jokeApi, "Запрашивает случайную шутку в безопасном режиме", "HTTPS/JSON")
+Rel(bot, worldBank, "Запрашивает население одной или двух стран за выбранный год", "HTTPS/JSON")
+Rel(bot, dogApi, "Запрашивает URL случайного фото", "HTTPS/JSON")
+Rel(bot, telegram, "Передаёт URL фото для /dog", "HTTPS POST sendPhoto")
+Rel(telegram, dogImages, "Загружает фото по URL", "HTTPS GET")
+@enduml

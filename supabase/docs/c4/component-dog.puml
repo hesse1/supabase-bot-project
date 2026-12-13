@@ -1,0 +1,32 @@
+@startuml Component_Dog
+!include <C4/C4_Component>
+
+title Компоненты — /dog
+
+System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
+System_Ext(provider, "Dog CEO API", "Источник данных для команды")
+System_Ext(dogImages, "Хост изображений Dog CEO", "Хранит файлы фотографий")
+
+Container_Boundary(app, "Приложение бота") {
+  Boundary(presentation, "src/presentation/") {
+    Component(routes, "telegramRoutes", "Hono", "Проверяет секрет вебхука и маршрутизирует сообщения")
+    Component(presenter, "dogPresenter", "JavaScript (ESM)", "Форматирует сообщения об ошибках сервиса и отправки фото")
+  }
+  Boundary(application, "src/application/") {
+    Component(use_case, "dogUseCase", "JavaScript (ESM)", "Запрашивает фото и отправляет его в чат. При ошибке выбирает текстовый ответ")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "JavaScript (ESM)", "Отправляет текстовые сообщения и фото по URL")
+    Component(data_client, "dogApiClient", "JavaScript (ESM)", "Запрашивает URL случайного фото")
+  }
+}
+
+Rel(telegram, routes, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(routes, use_case, "Передаёт chatId")
+Rel(use_case, presenter, "Получает сообщение об ошибке")
+Rel(use_case, telegram_client, "Передаёт chatId и URL фото или текст ошибки")
+Rel(telegram_client, telegram, "Отправляет фото без подписи либо сообщение об ошибке", "HTTPS POST sendPhoto / sendMessage")
+Rel(telegram, dogImages, "Загружает фото по переданному URL", "HTTPS GET")
+Rel(use_case, data_client, "Запрашивает URL фото")
+Rel(data_client, provider, "Запрашивает URL случайного фото", "HTTPS/JSON")
+@enduml

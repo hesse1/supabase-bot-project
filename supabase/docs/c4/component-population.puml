@@ -1,0 +1,32 @@
+@startuml Component_Population
+!include <C4/C4_Component>
+
+title Компоненты — /population
+
+System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
+System_Ext(provider, "World Bank Indicators API", "Предоставляет показатель Population, total по странам и годам")
+
+Container_Boundary(app, "Приложение бота") {
+  Boundary(presentation, "src/presentation/") {
+    Component(routes, "telegramRoutes", "Hono", "Проверяет секрет вебхука, распознаёт /population и разбирает аргументы")
+    Component(presenter, "populationPresenter", "JavaScript (ESM)", "Форматирует подсказки, ошибки, численность населения и результат сравнения")
+  }
+  Boundary(application, "src/application/") {
+    Component(use_case, "populationUseCase", "JavaScript (ESM)", "Ищет код по названию либо проверяет параметры запроса. Сопоставляет записи по коду и году, при необходимости сравнивает значения")
+    Component(directory, "countryCodeDirectory", "Локальный справочник", "Сопоставляет русские названия стран с кодами ISO 3166-1 alpha-2")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "JavaScript (ESM)", "Отправляет текстовое сообщение")
+    Component(data_client, "worldBankApiClient", "JavaScript (ESM)", "Запрашивает данные с таймаутом и разбирает ответ API")
+  }
+}
+
+Rel(telegram, routes, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(routes, use_case, "Передаёт chatId и разобранные аргументы команды")
+Rel(use_case, directory, "Ищет код по русскому названию без сетевого запроса")
+Rel(use_case, data_client, "Передаёт один или два проверенных кода страны и год")
+Rel(data_client, provider, "Запрашивает SP.POP.TOTL для одной или двух стран за выбранный год одним запросом", "HTTPS GET / JSON")
+Rel(use_case, presenter, "Передаёт результат поиска, данные о населении или ошибку для форматирования")
+Rel(use_case, telegram_client, "Передаёт chatId и текст ответа")
+Rel(telegram_client, telegram, "Отправляет сообщение", "HTTPS POST sendMessage")
+@enduml

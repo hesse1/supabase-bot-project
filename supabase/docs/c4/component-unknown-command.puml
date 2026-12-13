@@ -1,0 +1,26 @@
+@startuml Component_UnknownCommand
+!include <C4/C4_Component>
+
+title Компоненты — нераспознанное сообщение
+
+System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
+
+Container_Boundary(app, "Приложение бота") {
+  Boundary(presentation, "src/presentation/") {
+    Component(routes, "telegramRoutes", "Hono", "Проверяет секрет вебхука и маршрутизирует сообщения")
+    Component(presenter, "unknownCommandPresenter", "JavaScript (ESM)", "Форматирует список доступных команд")
+  }
+  Boundary(application, "src/application/") {
+    Component(use_case, "unknownCommandUseCase", "JavaScript (ESM)", "Отправляет список доступных команд")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "JavaScript (ESM)", "Отправляет текстовое сообщение")
+  }
+}
+
+Rel(telegram, routes, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(routes, use_case, "Передаёт chatId")
+Rel(use_case, presenter, "Получает текст ответа")
+Rel(use_case, telegram_client, "Передаёт chatId и текст ответа")
+Rel(telegram_client, telegram, "Отправляет сообщение", "HTTPS POST sendMessage")
+@enduml

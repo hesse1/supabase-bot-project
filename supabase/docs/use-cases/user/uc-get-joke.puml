@@ -1,0 +1,40 @@
+@startuml UC_GetJoke
+title Сценарий — Получить случайную шутку
+
+actor "Пользователь" as user
+participant "Telegram-бот" as bot
+
+user -> bot : Отправляет /joke с нужными параметрами\nили /joke help для справки
+activate bot
+
+note over user, bot
+    Без категории или с any бот выбирает шутку из любой категории.
+    /joke punchline запрашивает шутку из двух частей.
+    /joke programming punchline запрашивает её из категории programming.
+    Тема состоит из одного слова. Регистр букв не важен.
+    В группе можно написать /Joke@<имя_бота> PROGRAMMING.
+    Бот присылает шутки для широкой аудитории на английском языке.
+end note
+
+alt Пользователь отправил /joke help
+    bot --> user : Показывает список категорий и примеры команд
+    note over bot
+        Формат: /joke [категория] [punchline]
+        Категории: misc, programming, dark, pun, spooky, christmas. Любая категория — any.
+        Например: /joke programming
+        Шутка из двух частей: /joke punchline или /joke programming punchline
+    end note
+else Шутка из одной части
+    bot --> user : Текст случайной шутки
+else Шутка из двух частей
+    bot --> user : Завязка и развязка через пустую строку. Например:\n«😄 What do you call a pile of kittens?\n\nA meowntain.»
+else Аргументы команды указаны неверно
+    bot --> user : «🤔 Не понял запрос.» и справка с категориями и примерами
+else Категория неизвестна или в ней нет шуток нужного формата
+    bot --> user : Например, «❌ Не нашёл шуток в категории «foo».»\nи справка с категориями и примерами
+else Шутка недоступна
+    bot --> user : «⚠️ Сервис шуток сейчас недоступен, попробуй позже.»
+end
+deactivate bot
+
+@enduml

@@ -1,0 +1,26 @@
+@startuml Component_StartMessage
+!include <C4/C4_Component>
+
+title Компоненты — /start
+
+System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
+
+Container_Boundary(app, "Приложение бота") {
+  Boundary(presentation, "src/presentation/") {
+    Component(routes, "telegramRoutes", "Hono", "Проверяет секрет вебхука и маршрутизирует сообщения")
+    Component(presenter, "startMessagePresenter", "JavaScript (ESM)", "Форматирует приветствие и примеры команд")
+  }
+  Boundary(application, "src/application/") {
+    Component(use_case, "startMessageUseCase", "JavaScript (ESM)", "Выбирает приветствие")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "JavaScript (ESM)", "Отправляет текстовое сообщение")
+  }
+}
+
+Rel(telegram, routes, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(routes, use_case, "Передаёт chatId и имя пользователя")
+Rel(use_case, presenter, "Получает текст ответа")
+Rel(use_case, telegram_client, "Передаёт chatId и текст ответа")
+Rel(telegram_client, telegram, "Отправляет сообщение", "HTTPS POST sendMessage")
+@enduml

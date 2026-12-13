@@ -1,0 +1,30 @@
+@startuml Component_Joke
+!include <C4/C4_Component>
+
+title Компоненты — /joke
+
+System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
+System_Ext(provider, "JokeAPI", "Источник данных для команды")
+
+Container_Boundary(app, "Приложение бота") {
+  Boundary(presentation, "src/presentation/") {
+    Component(routes, "telegramRoutes", "Hono", "Проверяет секрет вебхука, выделяет поля команды /joke и передаёт их в сценарий")
+    Component(presenter, "jokePresenter", "JavaScript (ESM)", "Форматирует шутку, справку со списком категорий или сообщение об ошибке")
+  }
+  Boundary(application, "src/application/") {
+    Component(use_case, "jokeUseCase", "JavaScript (ESM)", "Проверяет параметры, отвечает на /joke help без обращения к JokeAPI и выбирает ответ на запрос шутки")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "JavaScript (ESM)", "Отправляет текстовое сообщение")
+    Component(data_client, "jokeApiClient", "JavaScript (ESM)", "Запрашивает шутку в безопасном режиме")
+  }
+}
+
+Rel(telegram, routes, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(routes, use_case, "Передаёт chatId, type и категорию")
+Rel(use_case, presenter, "Получает текст ответа")
+Rel(use_case, telegram_client, "Передаёт chatId и текст ответа")
+Rel(telegram_client, telegram, "Отправляет сообщение", "HTTPS POST sendMessage")
+Rel(use_case, data_client, "Передаёт категорию и необязательный тип шутки")
+Rel(data_client, provider, "Запрашивает безопасную шутку и добавляет type=twopart по запросу", "HTTPS GET /joke/{category}?safe-mode")
+@enduml

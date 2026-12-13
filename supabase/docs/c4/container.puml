@@ -1,0 +1,33 @@
+@startuml
+!include <C4/C4_Container>
+
+title Контейнеры Telegram-бота
+
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Пользователь Telegram")
+System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и отправляет сообщения")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют")
+System_Ext(jokeApi, "JokeAPI", "Случайные шутки")
+System_Ext(dogApi, "Dog CEO API", "Адрес случайного фото")
+System_Ext(dogImages, "Хост изображений Dog CEO", "Файлы фотографий")
+System_Ext(worldBank, "World Bank Indicators API", "Численность населения стран по годам")
+System_Ext(geocoding, "Open-Meteo Geocoding API", "Поиск городов и часовых поясов")
+
+System_Boundary(bot, "Telegram bot") {
+  Container(app, "Приложение бота", "Node.js, Hono", "Принимает webhook, обрабатывает команды и отправляет ответы. Включает локальный справочник кодов стран")
+}
+
+Rel(user, telegram, "Отправляет команды и получает ответы")
+Rel(telegram, app, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(app, telegram, "Регистрирует webhook и отправляет сообщения", "HTTPS/JSON")
+Rel(app, weatherApi, "Запрашивает текущую погоду", "HTTPS/JSON")
+Rel(app, frankfurter, "Запрашивает курс валютной пары", "HTTPS/JSON")
+Rel(app, geocoding, "Ищет город и его часовой пояс", "HTTPS/JSON")
+Rel(app, jokeApi, "Запрашивает случайную шутку в безопасном режиме", "HTTPS/JSON")
+Rel(app, worldBank, "Запрашивает население одной или двух стран за выбранный год", "HTTPS/JSON")
+Rel(app, dogApi, "Запрашивает URL случайного фото", "HTTPS/JSON")
+Rel(app, telegram, "Передаёт URL фото для /dog", "HTTPS POST sendPhoto")
+Rel(telegram, dogImages, "Загружает фото по URL", "HTTPS GET")
+@enduml

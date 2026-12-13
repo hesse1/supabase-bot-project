@@ -1,0 +1,30 @@
+@startuml Component_Weather
+!include <C4/C4_Component>
+
+title Компоненты — /weather
+
+System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
+System_Ext(provider, "WeatherAPI.com", "Источник данных для команды")
+
+Container_Boundary(app, "Приложение бота") {
+  Boundary(presentation, "src/presentation/") {
+    Component(routes, "telegramRoutes", "Hono", "Проверяет секрет вебхука и маршрутизирует сообщения")
+    Component(presenter, "weatherPresenter", "JavaScript (ESM)", "Форматирует погоду или сообщение об ошибке")
+  }
+  Boundary(application, "src/application/") {
+    Component(use_case, "weatherUseCase", "JavaScript (ESM)", "Получает текущую погоду для города")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "JavaScript (ESM)", "Отправляет текстовое сообщение")
+    Component(data_client, "weatherApiClient", "JavaScript (ESM)", "Запрашивает текущую погоду в городе")
+  }
+}
+
+Rel(telegram, routes, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(routes, use_case, "Передаёт chatId и название города")
+Rel(use_case, presenter, "Получает текст ответа")
+Rel(use_case, telegram_client, "Передаёт chatId и текст ответа")
+Rel(telegram_client, telegram, "Отправляет сообщение", "HTTPS POST sendMessage")
+Rel(use_case, data_client, "Передаёт название города")
+Rel(data_client, provider, "Запрашивает текущую погоду в городе", "HTTPS/JSON")
+@enduml

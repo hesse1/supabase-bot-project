@@ -1,0 +1,30 @@
+@startuml Component_ConvertCurrency
+!include <C4/C4_Component>
+
+title Компоненты — /convert
+
+System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
+System_Ext(provider, "Frankfurter", "Источник данных для команды")
+
+Container_Boundary(app, "Приложение бота") {
+  Boundary(presentation, "src/presentation/") {
+    Component(routes, "telegramRoutes", "Hono", "Проверяет секрет вебхука и маршрутизирует сообщения")
+    Component(presenter, "convertCurrencyPresenter", "JavaScript (ESM)", "Форматирует результат с курсом или сообщение об ошибке")
+  }
+  Boundary(application, "src/application/") {
+    Component(use_case, "convertCurrencyUseCase", "JavaScript (ESM)", "Конвертирует сумму между указанными валютами")
+  }
+  Boundary(adapters, "src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "JavaScript (ESM)", "Отправляет текстовое сообщение")
+    Component(data_client, "currencyApiClient", "JavaScript (ESM)", "Запрашивает курс пары или проверяет коды валют")
+  }
+}
+
+Rel(telegram, routes, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(routes, use_case, "Передаёт chatId, сумму и коды валют")
+Rel(use_case, presenter, "Получает текст ответа")
+Rel(use_case, telegram_client, "Передаёт chatId и текст ответа")
+Rel(telegram_client, telegram, "Отправляет сообщение", "HTTPS POST sendMessage")
+Rel(use_case, data_client, "Передаёт коды валют")
+Rel(data_client, provider, "Запрашивает курс пары или проверяет коды валют", "HTTPS/JSON")
+@enduml

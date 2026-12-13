@@ -1,0 +1,35 @@
+@startuml Deployment_Local
+!include <C4/C4_Deployment>
+
+title Развёртывание Telegram-бота — локально
+
+Person(developer, "Разработчик", "Проверяет состояние локального HTTP-сервера")
+System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
+System_Ext(cloudflare, "Cloudflare Tunnel", "Публикует HTTPS-адрес для вебхука")
+System_Ext(weather, "WeatherAPI.com", "Текущая погода")
+System_Ext(currency, "Frankfurter", "Курсы валют")
+System_Ext(jokeApi, "JokeAPI", "Случайные шутки")
+System_Ext(dogApi, "Dog CEO API", "Адрес случайного фото")
+System_Ext(dogImages, "Хост изображений Dog CEO", "Файлы фотографий")
+System_Ext(worldBank, "World Bank Indicators API", "Численность населения стран по годам")
+System_Ext(geocoding, "Open-Meteo Geocoding API", "Города и часовые пояса")
+
+Deployment_Node(local, "Компьютер разработчика", "Локальное окружение") {
+  Deployment_Node(tunnel, "cloudflared", "Cloudflare Tunnel Connector")
+  Container(app, "Приложение бота", "Node.js, Hono", "HTTP-сервер на порту 3002")
+}
+
+Rel(developer, app, "Проверяет состояние", "HTTP GET /health")
+Rel(telegram, cloudflare, "Передаёт обновление", "HTTPS POST /telegram/webhook")
+Rel(tunnel, cloudflare, "Устанавливает туннель для входящих запросов")
+Rel(tunnel, app, "Передаёт webhook", "HTTP POST /telegram/webhook")
+Rel(app, telegram, "Регистрирует webhook и отправляет сообщения", "HTTPS/JSON")
+Rel(app, weather, "Запрашивает текущую погоду", "HTTPS/JSON")
+Rel(app, currency, "Запрашивает курс валютной пары", "HTTPS/JSON")
+Rel(app, geocoding, "Запрашивает город и часовой пояс", "HTTPS/JSON")
+Rel(app, jokeApi, "Запрашивает случайную шутку в безопасном режиме", "HTTPS/JSON")
+Rel(app, worldBank, "Запрашивает население одной или двух стран за выбранный год", "HTTPS/JSON")
+Rel(app, dogApi, "Запрашивает URL случайного фото", "HTTPS/JSON")
+Rel(app, telegram, "Передаёт URL фото для /dog", "HTTPS POST sendPhoto")
+Rel(telegram, dogImages, "Загружает фото по URL", "HTTPS GET")
+@enduml
