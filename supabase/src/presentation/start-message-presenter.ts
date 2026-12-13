@@ -1,5 +1,5 @@
 export const startMessagePresenter = {
-  greeting(firstName) {
+  greeting(firstName: unknown) {
     const name = typeof firstName === 'string' ? firstName.trim() : '';
     const greeting = name ? `👋 Привет, ${name}!` : '👋 Привет!';
 

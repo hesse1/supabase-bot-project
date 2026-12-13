@@ -1,12 +1,24 @@
-import { config } from '../config.mjs';
-import { fetchWithTimeout } from './fetch-with-timeout.mjs';
+import { config } from '../config.ts';
+import { fetchWithTimeout } from './fetch-with-timeout.ts';
 
 export const CITY_NOT_FOUND = 'CITY_NOT_FOUND';
 
 const WEATHER_API_CITY_NOT_FOUND = 1006;
 
+type WeatherResponse = {
+  error?: { code?: number };
+  location?: { name: string; country: string; localtime: string };
+  current?: {
+    condition: { text: string };
+    temp_c: number;
+    feelslike_c: number;
+    wind_kph: number;
+    humidity: number;
+  };
+};
+
 export const weatherApiClient = {
-  async getCurrent(city) {
+  async getCurrent(city: string) {
     if (!config.weatherApiKey) {
       throw new Error('WeatherAPI key missing');
     }
@@ -16,13 +28,13 @@ export const weatherApiClient = {
       key: config.weatherApiKey,
       q: city,
       lang: 'ru',
-    });
+    }).toString();
 
     const response = await fetchWithTimeout(url);
-    const data = await response.json();
+    const data: WeatherResponse | null = await response.json();
 
     if (response.status === 400 && data?.error?.code === WEATHER_API_CITY_NOT_FOUND) {
-      const error = new Error('WeatherAPI city not found');
+      const error = new Error('WeatherAPI city not found') as Error & { code?: typeof CITY_NOT_FOUND };
       error.code = CITY_NOT_FOUND;
       throw error;
     }
@@ -50,14 +62,14 @@ export const weatherApiClient = {
     }
 
     return {
-      name: location.name,
-      country: location.country,
-      localTime: location.localtime,
-      condition: current.condition.text,
-      temperature: current.temp_c,
-      feelsLike: current.feelslike_c,
-      wind: current.wind_kph,
-      humidity: current.humidity,
+      name: location!.name,
+      country: location!.country,
+      localTime: location!.localtime,
+      condition: current!.condition.text,
+      temperature: current!.temp_c,
+      feelsLike: current!.feelslike_c,
+      wind: current!.wind_kph,
+      humidity: current!.humidity,
     };
   },
 };

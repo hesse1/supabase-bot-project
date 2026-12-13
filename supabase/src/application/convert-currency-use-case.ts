@@ -1,10 +1,16 @@
-import { currencyApiClient, UNKNOWN_CURRENCY } from '../adapters/currency-api-client.mjs';
-import { telegramApiClient } from '../adapters/telegram-bot-client.mjs';
-import { convertCurrencyPresenter } from '../presentation/convert-currency-presenter.mjs';
+import { currencyApiClient, UNKNOWN_CURRENCY, type UnknownCurrencyError } from '../adapters/currency-api-client.ts';
+import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
+import { convertCurrencyPresenter } from '../presentation/convert-currency-presenter.ts';
+
+export type ConvertCurrencyArgs = {
+  amount?: number;
+  from?: string;
+  to?: string;
+};
 
 export const convertCurrencyUseCase = {
-  async execute({ chatId, amount, from, to }) {
-    if (!Number.isFinite(amount) || amount <= 0 || !from || !to) {
+  async execute({ chatId, amount, from, to }: { chatId: number } & ConvertCurrencyArgs) {
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0 || !from || !to) {
       await telegramApiClient.sendMessage(chatId, convertCurrencyPresenter.invalidRequest());
       return;
     }
@@ -15,8 +21,9 @@ export const convertCurrencyUseCase = {
     try {
       exchange = await currencyApiClient.getRate(base, quote);
     } catch (error) {
-      const reply = error.code === UNKNOWN_CURRENCY
-        ? convertCurrencyPresenter.unknownCurrency(error.currency)
+      const currencyError = error as UnknownCurrencyError;
+      const reply = currencyError.code === UNKNOWN_CURRENCY
+        ? convertCurrencyPresenter.unknownCurrency(currencyError.currency)
         : convertCurrencyPresenter.rateUnavailable();
       await telegramApiClient.sendMessage(chatId, reply);
       return;

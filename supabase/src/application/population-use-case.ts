@@ -1,16 +1,21 @@
-import { telegramApiClient } from '../adapters/telegram-bot-client.mjs';
-import { UNKNOWN_COUNTRY, worldBankApiClient } from '../adapters/world-bank-api-client.mjs';
-import { populationPresenter } from '../presentation/population-presenter.mjs';
-import { countryCodeDirectory } from './country-code-directory.mjs';
+import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
+import { UNKNOWN_COUNTRY, worldBankApiClient } from '../adapters/world-bank-api-client.ts';
+import { type CountryPopulation, populationPresenter } from '../presentation/population-presenter.ts';
+import { countryCodeDirectory } from './country-code-directory.ts';
+
+type PopulationInput = { chatId: number } & (
+  | { name: string; codes?: never; year?: never }
+  | { name?: never; codes: string[]; year: string | undefined }
+);
 
 export const populationUseCase = {
-  async execute({ chatId, name, codes, year }) {
-    const text = name ? countryCodeHint(name) : await getPopulationReply(codes, year);
+  async execute({ chatId, name, codes, year }: PopulationInput) {
+    const text = name ? countryCodeHint(name) : await getPopulationReply(codes!, year);
     await telegramApiClient.sendMessage(chatId, text);
   },
 };
 
-function countryCodeHint(name) {
+function countryCodeHint(name: string) {
   const matches = countryCodeDirectory.find(name);
   if (matches.length === 0) {
     return populationPresenter.countryNotFound();
@@ -21,9 +26,9 @@ function countryCodeHint(name) {
   return populationPresenter.countryChoices(matches);
 }
 
-async function getPopulationReply(codes, year) {
+async function getPopulationReply(codes: string[], year: string | undefined) {
   if ((codes.length !== 1 && codes.length !== 2) || !codes.every((code) => /^[a-z]{2}$/i.test(code)) ||
-      !/^\d{4}$/.test(year) || Number(year) < 1 || Number(year) > new Date().getFullYear()) {
+      typeof year !== 'string' || !/^\d{4}$/.test(year) || Number(year) < 1 || Number(year) > new Date().getFullYear()) {
     return populationPresenter.invalidRequest();
   }
 
@@ -36,7 +41,7 @@ async function getPopulationReply(codes, year) {
   try {
     records = await worldBankApiClient.getPopulation(normalizedCodes, year);
   } catch (error) {
-    return error.code === UNKNOWN_COUNTRY
+    return (error as { code?: unknown }).code === UNKNOWN_COUNTRY
       ? populationPresenter.unknownCountry()
       : populationPresenter.unavailable();
   }
@@ -58,12 +63,12 @@ async function getPopulationReply(codes, year) {
   let comparison;
   if (countries.length === 2) {
     const [first, second] = countries;
-    const difference = first.population - second.population;
+    const difference = first.population! - second.population!;
     comparison = {
       difference: Math.abs(difference),
       largerCode: (difference >= 0 ? first : second).code,
     };
   }
 
-  return populationPresenter.population(year, countries, comparison);
+  return populationPresenter.population(year, countries as CountryPopulation[], comparison);
 }

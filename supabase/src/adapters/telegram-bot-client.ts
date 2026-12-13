@@ -1,15 +1,15 @@
-import { config } from '../config.mjs';
-import { fetchWithTimeout } from './fetch-with-timeout.mjs';
+import { config } from '../config.ts';
+import { fetchWithTimeout } from './fetch-with-timeout.ts';
 
 const baseUrl = `https://api.telegram.org/bot${config.telegramToken}`;
 
-async function request(method, body) {
+async function request<Result = unknown>(method: string, body: Record<string, string | number>): Promise<Result> {
   const response = await fetchWithTimeout(`${baseUrl}/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  const data = await response.json();
+  const data: { ok?: boolean; result: Result } | null = await response.json();
 
   if (!response.ok || data?.ok !== true) {
     throw new Error(`Telegram ${method} failed`);
@@ -19,7 +19,7 @@ async function request(method, body) {
 
 export const telegramApiClient = {
   async getUsername() {
-    const bot = await request('getMe', {});
+    const bot = await request<{ username?: string }>('getMe', {});
     const username = bot?.username;
     if (typeof username !== 'string' || !username) {
       throw new Error('Telegram getMe failed');
@@ -27,15 +27,15 @@ export const telegramApiClient = {
     return username;
   },
 
-  sendMessage(chatId, text) {
+  sendMessage(chatId: number, text: string) {
     return request('sendMessage', { chat_id: chatId, text });
   },
 
-  sendPhoto(chatId, photoUrl) {
+  sendPhoto(chatId: number, photoUrl: string) {
     return request('sendPhoto', { chat_id: chatId, photo: photoUrl });
   },
 
-  setWebhook(webhookUrl) {
+  setWebhook(webhookUrl: string) {
     return request('setWebhook', {
       url: webhookUrl,
       secret_token: config.webhookSecret,

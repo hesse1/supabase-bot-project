@@ -1,14 +1,22 @@
-import { telegramApiClient } from '../adapters/telegram-bot-client.mjs';
-import { convertCurrencyUseCase } from '../application/convert-currency-use-case.mjs';
-import { dogUseCase } from '../application/dog-use-case.mjs';
-import { jokeUseCase } from '../application/joke-use-case.mjs';
-import { populationUseCase } from '../application/population-use-case.mjs';
-import { startMessageUseCase } from '../application/start-message-use-case.mjs';
-import { timeUseCase } from '../application/time-use-case.mjs';
-import { unknownCommandUseCase } from '../application/unknown-command-use-case.mjs';
-import { weatherUseCase } from '../application/weather-use-case.mjs';
+import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
+import { type ConvertCurrencyArgs, convertCurrencyUseCase } from '../application/convert-currency-use-case.ts';
+import { dogUseCase } from '../application/dog-use-case.ts';
+import { jokeUseCase } from '../application/joke-use-case.ts';
+import { populationUseCase } from '../application/population-use-case.ts';
+import { startMessageUseCase } from '../application/start-message-use-case.ts';
+import { timeUseCase } from '../application/time-use-case.ts';
+import { unknownCommandUseCase } from '../application/unknown-command-use-case.ts';
+import { weatherUseCase } from '../application/weather-use-case.ts';
 
-let botUsernamePromise;
+export type TelegramUpdate = {
+  message?: {
+    chat?: { id?: unknown };
+    text?: unknown;
+    from?: { first_name?: unknown };
+  };
+};
+
+let botUsernamePromise: Promise<string> | undefined;
 
 function getBotUsername() {
   botUsernamePromise ??= telegramApiClient.getUsername()
@@ -20,11 +28,11 @@ function getBotUsername() {
   return botUsernamePromise;
 }
 
-export async function routeTelegramUpdate(update) {
+export async function routeTelegramUpdate(update: TelegramUpdate | null) {
   const message = update?.message;
   const chatId = message?.chat?.id;
 
-  if (!Number.isSafeInteger(chatId)) {
+  if (!message || typeof chatId !== 'number' || !Number.isSafeInteger(chatId)) {
     return;
   }
 
@@ -73,14 +81,14 @@ export async function routeTelegramUpdate(update) {
   }
 }
 
-function parseConvertArgs(args) {
+function parseConvertArgs(args: string[]): ConvertCurrencyArgs {
   if (args.length !== 3) {
     return {};
   }
 
   const [amountText, from, to] = args;
   const currencyCode = /^[a-z]{3}$/i;
-  const input = {};
+  const input: ConvertCurrencyArgs = {};
   if (/^\d+([.,]\d+)?$/.test(amountText)) {
     input.amount = Number(amountText.replace(',', '.'));
   }

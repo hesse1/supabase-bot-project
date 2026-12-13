@@ -1,6 +1,11 @@
+import type { CountryCode } from '../application/country-code-directory.ts';
+
+export type CountryPopulation = { code: string; population: number };
+type PopulationComparison = { difference: number; largerCode: string };
+
 const populationFormatter = new Intl.NumberFormat('ru');
 
-function formatPopulation(value) {
+function formatPopulation(value: number) {
   return populationFormatter.format(value).replaceAll('\u00a0', ' ');
 }
 
@@ -15,7 +20,7 @@ export const populationPresenter = {
     return '❌ Проверьте код страны. Например, /population Китай подскажет код Китая.';
   },
 
-  missingData(year, codes) {
+  missingData(year: string, codes: string[]) {
     return `❌ Нет данных о населении за ${year} для ${codes.join(', ')}. Укажите другой год или код страны.`;
   },
 
@@ -27,7 +32,7 @@ export const populationPresenter = {
     return '❌ Страна не найдена. Проверьте название. Например, /population Китай.';
   },
 
-  countryCode({ code, name }) {
+  countryCode({ code, name }: CountryCode) {
     const comparisonCode = code === 'JP' ? 'CN' : 'JP';
     const comparisonCountry = code === 'JP' ? 'Китаем' : 'Японией';
     const populationLabel = code === 'CN' ? 'Население Китая' : 'Население';
@@ -38,14 +43,14 @@ export const populationPresenter = {
     ].join('\n');
   },
 
-  countryChoices(countries) {
+  countryChoices(countries: CountryCode[]) {
     return [
       'Найдено несколько стран. Выберите нужный код:',
       ...countries.map(({ name, code }) => `${name} (${code})`),
     ].join('\n');
   },
 
-  population(year, countries, comparison) {
+  population(year: string, countries: CountryPopulation[], comparison?: PopulationComparison) {
     const lines = [
       `👥 Население за ${year} год`,
       ...countries.map(({ code, population }) => `${code} — ${formatPopulation(population)} чел.`),

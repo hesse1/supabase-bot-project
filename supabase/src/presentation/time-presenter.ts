@@ -1,5 +1,7 @@
+import type { CityLocation } from '../adapters/geocoding-api-client.ts';
+
 export const timePresenter = {
-  localTime({ name, admin1, country, timezone }, date) {
+  localTime({ name, admin1, country, timezone }: CityLocation, date: Date) {
     const time = new Intl.DateTimeFormat('ru-RU', {
       timeZone: timezone,
       dateStyle: 'long',

@@ -1,9 +1,9 @@
-import { geocodingApiClient } from '../adapters/geocoding-api-client.mjs';
-import { telegramApiClient } from '../adapters/telegram-bot-client.mjs';
-import { timePresenter } from '../presentation/time-presenter.mjs';
+import { geocodingApiClient } from '../adapters/geocoding-api-client.ts';
+import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
+import { timePresenter } from '../presentation/time-presenter.ts';
 
 export const timeUseCase = {
-  async execute({ chatId, city }) {
+  async execute({ chatId, city }: { chatId: number; city: string }) {
     if (!city) {
       await telegramApiClient.sendMessage(chatId, timePresenter.cityMissing());
       return;

@@ -1,5 +1,8 @@
-import { config } from "../../src/config.mjs";
-import { routeTelegramUpdate } from "../../src/presentation/telegram-routes.mjs";
+import { config } from "../../src/config.ts";
+import {
+  routeTelegramUpdate,
+  type TelegramUpdate,
+} from "../../src/presentation/telegram-routes.ts";
 
 export default {
   async fetch(request: Request): Promise<Response> {
@@ -12,7 +15,7 @@ export default {
       return Response.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    const update = await request.json().catch(() => null);
+    const update: TelegramUpdate | null = await request.json().catch(() => null);
     try {
       await routeTelegramUpdate(update);
     } catch {

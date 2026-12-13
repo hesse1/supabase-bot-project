@@ -1,9 +1,9 @@
-import { JOKE_NOT_FOUND, jokeApiClient } from '../adapters/joke-api-client.mjs';
-import { telegramApiClient } from '../adapters/telegram-bot-client.mjs';
-import { jokePresenter } from '../presentation/joke-presenter.mjs';
+import { JOKE_NOT_FOUND, jokeApiClient } from '../adapters/joke-api-client.ts';
+import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
+import { jokePresenter } from '../presentation/joke-presenter.ts';
 
 export const jokeUseCase = {
-  async execute({ chatId, category, type }) {
+  async execute({ chatId, category, type }: { chatId: number; category?: string; type?: string }) {
     const categoryName = category?.toLowerCase();
     const requestedType = type?.toLowerCase();
     const isHelp = categoryName === 'help';
@@ -30,7 +30,7 @@ export const jokeUseCase = {
     try {
       joke = await jokeApiClient.getRandom(jokeCategory?.toLowerCase(), jokeType);
     } catch (error) {
-      const reply = jokeCategory && error.code === JOKE_NOT_FOUND
+      const reply = jokeCategory && (error as { code?: unknown }).code === JOKE_NOT_FOUND
         ? jokePresenter.categoryNotFound(jokeCategory)
         : jokePresenter.jokeUnavailable();
       await telegramApiClient.sendMessage(chatId, reply);

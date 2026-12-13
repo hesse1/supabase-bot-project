@@ -1,9 +1,13 @@
+import type { weatherApiClient } from '../adapters/weather-api-client.ts';
+
+type Weather = Awaited<ReturnType<typeof weatherApiClient.getCurrent>>;
+
 const MAX_CITY_LABEL_LENGTH = 256;
 
 export const weatherPresenter = {
   formatHint: 'Формат: /weather <город>\nНапример: /weather Минск',
 
-  weather({ name, country, localTime, condition, temperature, feelsLike, wind, humidity }) {
+  weather({ name, country, localTime, condition, temperature, feelsLike, wind, humidity }: Weather) {
     return [
       `🌤 ${name}, ${country} (${localTime})`,
       `${condition}, ${temperature}°C (ощущается как ${feelsLike}°C)`,
@@ -15,7 +19,7 @@ export const weatherPresenter = {
     return `🤔 Не указан город.\n${this.formatHint}`;
   },
 
-  cityNotFound(city) {
+  cityNotFound(city: string) {
     const characters = Array.from(city);
     const cityLabel = characters.length > MAX_CITY_LABEL_LENGTH
       ? `${characters.slice(0, MAX_CITY_LABEL_LENGTH).join('')}…`

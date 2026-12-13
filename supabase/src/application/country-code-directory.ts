@@ -34,7 +34,7 @@ const aliases = new Map([
   ['US', ['США', 'Соединённые Штаты Америки']],
 ]);
 
-function normalize(name) {
+function normalize(name: string) {
   return name.normalize('NFC').toLowerCase()
     .replaceAll('ё', 'е')
     .replace(/\s*\p{Pd}\s*/gu, '-')
@@ -43,9 +43,11 @@ function normalize(name) {
     .trim();
 }
 
-const countriesByName = new Map();
+export type CountryCode = { code: string; name: string };
+
+const countriesByName = new Map<string, CountryCode[]>();
 for (const code of countryCodes) {
-  const localizedName = russianNames.of(code);
+  const localizedName = russianNames.of(code)!;
   const name = preferredNames.get(code) ?? localizedName;
   const country = { code, name };
   const names = new Set([name, localizedName, ...(aliases.get(code) ?? [])].map(normalize));
@@ -57,11 +59,11 @@ for (const code of countryCodes) {
 }
 
 export const countryCodeDirectory = {
-  hasCode(code) {
+  hasCode(code: string) {
     return countryCodes.includes(code);
   },
 
-  find(name) {
+  find(name: string) {
     return countriesByName.get(normalize(name)) ?? [];
   },
 };

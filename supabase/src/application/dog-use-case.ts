@@ -1,9 +1,9 @@
-import { dogApiClient } from '../adapters/dog-api-client.mjs';
-import { telegramApiClient } from '../adapters/telegram-bot-client.mjs';
-import { dogPresenter } from '../presentation/dog-presenter.mjs';
+import { dogApiClient } from '../adapters/dog-api-client.ts';
+import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
+import { dogPresenter } from '../presentation/dog-presenter.ts';
 
 export const dogUseCase = {
-  async execute({ chatId }) {
+  async execute({ chatId }: { chatId: number }) {
     let photoUrl;
     try {
       photoUrl = await dogApiClient.getRandomPhotoUrl();

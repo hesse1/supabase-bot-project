@@ -1,5 +1,5 @@
-import { telegramApiClient } from "../../src/adapters/telegram-bot-client.mjs";
-import { config } from "../../src/config.mjs";
+import { telegramApiClient } from "../../src/adapters/telegram-bot-client.ts";
+import { config } from "../../src/config.ts";
 
 export default {
   async fetch(request: Request): Promise<Response> {
