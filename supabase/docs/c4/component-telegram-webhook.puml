@@ -12,10 +12,10 @@ System_Ext(geocoding, "Open-Meteo Geocoding API", "Города и часовы�
 System_Ext(worldBank, "World Bank Indicators API", "Численность населения стран по годам")
 
 Container_Boundary(telegramWebhook, "telegram-webhook") {
-  Component(handler, "HTTP-обработчик", "TypeScript", "Проверяет секрет Telegram, читает JSON и формирует HTTP-ответ")
+  Component(handler, "HTTP-обработчик", "TypeScript", "Проверяет секрет Telegram, читает JSON и при необходимости получает и кеширует имя бота")
   Component(config, "config", "TypeScript", "Читает и проверяет переменные окружения")
   Boundary(presentation, "supabase/src/presentation/") {
-    Component(routes, "routeTelegramUpdate", "TypeScript", "Проверяет chatId, разбирает команду и передаёт именованные аргументы сценарию")
+    Component(routes, "telegram-routes.ts", "TypeScript", "Проверяет chatId, разбирает обновление и передаёт именованные аргументы сценарию")
     Component(presenters, "Презентеры сценариев", "TypeScript", "Форматируют ответы")
   }
   Boundary(application, "supabase/src/application/") {
@@ -29,9 +29,9 @@ Container_Boundary(telegramWebhook, "telegram-webhook") {
 
 Rel(telegram, handler, "Передаёт обновление с секретом", "HTTPS POST /functions/v1/telegram-webhook")
 Rel(handler, config, "Читает ожидаемый секрет вебхука")
-Rel(handler, routes, "Передаёт разобранное обновление")
+Rel(handler, routes, "Разбирает обновление и запускает маршрутизацию, при необходимости передаёт имя бота")
+Rel(handler, telegram_client, "Получает имя бота для команд с @имя_бота")
 Rel(routes, useCases, "Выбирает сценарий и передаёт аргументы")
-Rel(routes, telegram_client, "Узнаёт имя бота для команд с @имя_бота")
 Rel(useCases, presenters, "Передают результат для форматирования")
 Rel(useCases, telegram_client, "Передают текст или URL фото для отправки")
 Rel(useCases, dataClients, "Запрашивают данные по аргументам команды")

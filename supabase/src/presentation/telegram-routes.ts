@@ -1,4 +1,3 @@
-import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
 import { type ConvertCurrencyArgs, convertCurrencyUseCase } from '../application/convert-currency-use-case.ts';
 import { dogUseCase } from '../application/dog-use-case.ts';
 import { jokeUseCase } from '../application/joke-use-case.ts';
@@ -16,19 +15,15 @@ export type TelegramUpdate = {
   };
 };
 
-let botUsernamePromise: Promise<string> | undefined;
+type ParsedTelegramUpdate = {
+  chatId: number;
+  firstName?: unknown;
+  command: string;
+  args: string[];
+  addressedUsername?: string;
+};
 
-function getBotUsername() {
-  botUsernamePromise ??= telegramApiClient.getUsername()
-    .then((username) => username.toLowerCase())
-    .catch((error) => {
-      botUsernamePromise = undefined;
-      throw error;
-    });
-  return botUsernamePromise;
-}
-
-export async function routeTelegramUpdate(update: TelegramUpdate | null) {
+export function parseTelegramUpdate(update: TelegramUpdate | null): ParsedTelegramUpdate | undefined {
   const message = update?.message;
   const chatId = message?.chat?.id;
 
@@ -40,14 +35,26 @@ export async function routeTelegramUpdate(update: TelegramUpdate | null) {
   const [firstWord, ...args] = text.split(/\s+/);
   const commandWord = firstWord.toLowerCase();
   const addressedCommand = /^(\/[a-z0-9_]+)@([a-z0-9_]+)$/.exec(commandWord);
-  if (addressedCommand && addressedCommand[2] !== await getBotUsername()) {
+  return {
+    chatId,
+    firstName: message.from?.first_name,
+    command: addressedCommand?.[1] ?? commandWord,
+    args,
+    addressedUsername: addressedCommand?.[2],
+  };
+}
+
+export async function routeTelegramUpdate(
+  { chatId, firstName, command, args, addressedUsername }: ParsedTelegramUpdate,
+  botUsername?: string,
+) {
+  if (addressedUsername && addressedUsername !== botUsername) {
     return;
   }
-  const command = addressedCommand?.[1] ?? commandWord;
 
   switch (command) {
     case '/start':
-      await startMessageUseCase.execute({ chatId, firstName: message.from?.first_name });
+      await startMessageUseCase.execute({ chatId, firstName });
       break;
     case '/weather':
       await weatherUseCase.execute({ chatId, city: args.join(' ') });

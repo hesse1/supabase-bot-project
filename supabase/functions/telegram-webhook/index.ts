@@ -1,8 +1,22 @@
+import { telegramApiClient } from "../../src/adapters/telegram-bot-client.ts";
 import { config } from "../../src/config.ts";
 import {
+  parseTelegramUpdate,
   routeTelegramUpdate,
   type TelegramUpdate,
 } from "../../src/presentation/telegram-routes.ts";
+
+let botUsernamePromise: Promise<string> | undefined;
+
+function getBotUsername() {
+  botUsernamePromise ??= telegramApiClient.getUsername()
+    .then((username) => username.toLowerCase())
+    .catch((error) => {
+      botUsernamePromise = undefined;
+      throw error;
+    });
+  return botUsernamePromise;
+}
 
 export default {
   async fetch(request: Request): Promise<Response> {
@@ -15,9 +29,17 @@ export default {
       return Response.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    const update: TelegramUpdate | null = await request.json().catch(() => null);
+    const update: TelegramUpdate | null = await request.json().catch(() =>
+      null
+    );
     try {
-      await routeTelegramUpdate(update);
+      const parsed = parseTelegramUpdate(update);
+      if (parsed) {
+        const botUsername = parsed.addressedUsername
+          ? await getBotUsername()
+          : undefined;
+        await routeTelegramUpdate(parsed, botUsername);
+      }
     } catch {
       console.error("Failed to handle Telegram update");
     }
