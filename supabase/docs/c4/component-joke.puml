@@ -6,21 +6,23 @@ title Компоненты — /joke
 System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
 System_Ext(provider, "JokeAPI", "Источник данных для команды")
 
-Container_Boundary(app, "Приложение бота") {
-  Boundary(presentation, "src/presentation/") {
-    Component(routes, "telegramRoutes", "Hono", "Проверяет секрет вебхука, выделяет поля команды /joke и передаёт их в сценарий")
-    Component(presenter, "jokePresenter", "JavaScript (ESM)", "Форматирует шутку, справку со списком категорий или сообщение об ошибке")
+Container_Boundary(telegramWebhook, "telegram-webhook") {
+  Component(handler, "HTTP-обработчик", "TypeScript", "Проверяет секрет Telegram и читает JSON обновления")
+  Boundary(presentation, "supabase/src/presentation/") {
+    Component(routes, "routeTelegramUpdate", "TypeScript", "Распознаёт /joke и разбирает аргументы")
+    Component(presenter, "jokePresenter", "TypeScript", "Форматирует шутку, справку со списком категорий или сообщение об ошибке")
   }
-  Boundary(application, "src/application/") {
-    Component(use_case, "jokeUseCase", "JavaScript (ESM)", "Проверяет параметры, отвечает на /joke help без обращения к JokeAPI и выбирает ответ на запрос шутки")
+  Boundary(application, "supabase/src/application/") {
+    Component(use_case, "jokeUseCase", "TypeScript", "Проверяет параметры, отвечает на /joke help без обращения к JokeAPI и выбирает ответ на запрос шутки")
   }
-  Boundary(adapters, "src/adapters/") {
-    Component(telegram_client, "telegramApiClient", "JavaScript (ESM)", "Отправляет текстовое сообщение")
-    Component(data_client, "jokeApiClient", "JavaScript (ESM)", "Запрашивает шутку в безопасном режиме")
+  Boundary(adapters, "supabase/src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "TypeScript", "Отправляет текстовое сообщение")
+    Component(data_client, "jokeApiClient", "TypeScript", "Запрашивает шутку в безопасном режиме")
   }
 }
 
-Rel(telegram, routes, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(telegram, handler, "Передаёт обновление с секретом", "HTTPS POST /functions/v1/telegram-webhook")
+Rel(handler, routes, "Передаёт разобранное обновление")
 Rel(routes, use_case, "Передаёт chatId, type и категорию")
 Rel(use_case, presenter, "Получает текст ответа")
 Rel(use_case, telegram_client, "Передаёт chatId и текст ответа")

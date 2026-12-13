@@ -6,21 +6,23 @@ title Компоненты — /convert
 System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
 System_Ext(provider, "Frankfurter", "Источник данных для команды")
 
-Container_Boundary(app, "Приложение бота") {
-  Boundary(presentation, "src/presentation/") {
-    Component(routes, "telegramRoutes", "Hono", "Проверяет секрет вебхука и маршрутизирует сообщения")
-    Component(presenter, "convertCurrencyPresenter", "JavaScript (ESM)", "Форматирует результат с курсом или сообщение об ошибке")
+Container_Boundary(telegramWebhook, "telegram-webhook") {
+  Component(handler, "HTTP-обработчик", "TypeScript", "Проверяет секрет Telegram и читает JSON обновления")
+  Boundary(presentation, "supabase/src/presentation/") {
+    Component(routes, "routeTelegramUpdate", "TypeScript", "Разбирает сообщение и вызывает сценарий")
+    Component(presenter, "convertCurrencyPresenter", "TypeScript", "Форматирует результат с курсом или сообщение об ошибке")
   }
-  Boundary(application, "src/application/") {
-    Component(use_case, "convertCurrencyUseCase", "JavaScript (ESM)", "Конвертирует сумму между указанными валютами")
+  Boundary(application, "supabase/src/application/") {
+    Component(use_case, "convertCurrencyUseCase", "TypeScript", "Конвертирует сумму между указанными валютами")
   }
-  Boundary(adapters, "src/adapters/") {
-    Component(telegram_client, "telegramApiClient", "JavaScript (ESM)", "Отправляет текстовое сообщение")
-    Component(data_client, "currencyApiClient", "JavaScript (ESM)", "Запрашивает курс пары или проверяет коды валют")
+  Boundary(adapters, "supabase/src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "TypeScript", "Отправляет текстовое сообщение")
+    Component(data_client, "currencyApiClient", "TypeScript", "Запрашивает курс пары или проверяет коды валют")
   }
 }
 
-Rel(telegram, routes, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(telegram, handler, "Передаёт обновление с секретом", "HTTPS POST /functions/v1/telegram-webhook")
+Rel(handler, routes, "Передаёт разобранное обновление")
 Rel(routes, use_case, "Передаёт chatId, сумму и коды валют")
 Rel(use_case, presenter, "Получает текст ответа")
 Rel(use_case, telegram_client, "Передаёт chatId и текст ответа")

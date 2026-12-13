@@ -6,22 +6,24 @@ title Компоненты — /population
 System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
 System_Ext(provider, "World Bank Indicators API", "Предоставляет показатель Population, total по странам и годам")
 
-Container_Boundary(app, "Приложение бота") {
-  Boundary(presentation, "src/presentation/") {
-    Component(routes, "telegramRoutes", "Hono", "Проверяет секрет вебхука, распознаёт /population и разбирает аргументы")
-    Component(presenter, "populationPresenter", "JavaScript (ESM)", "Форматирует подсказки, ошибки, численность населения и результат сравнения")
+Container_Boundary(telegramWebhook, "telegram-webhook") {
+  Component(handler, "HTTP-обработчик", "TypeScript", "Проверяет секрет Telegram и читает JSON обновления")
+  Boundary(presentation, "supabase/src/presentation/") {
+    Component(routes, "routeTelegramUpdate", "TypeScript", "Распознаёт /population и разбирает аргументы")
+    Component(presenter, "populationPresenter", "TypeScript", "Форматирует подсказки, ошибки, численность населения и результат сравнения")
   }
-  Boundary(application, "src/application/") {
-    Component(use_case, "populationUseCase", "JavaScript (ESM)", "Ищет код по названию либо проверяет параметры запроса. Сопоставляет записи по коду и году, при необходимости сравнивает значения")
-    Component(directory, "countryCodeDirectory", "Локальный справочник", "Сопоставляет русские названия стран с кодами ISO 3166-1 alpha-2")
+  Boundary(application, "supabase/src/application/") {
+    Component(use_case, "populationUseCase", "TypeScript", "Ищет код по названию либо проверяет параметры запроса. Сопоставляет записи по коду и году, при необходимости сравнивает значения")
+    Component(directory, "countryCodeDirectory", "TypeScript", "Сопоставляет русские названия стран с кодами ISO 3166-1 alpha-2")
   }
-  Boundary(adapters, "src/adapters/") {
-    Component(telegram_client, "telegramApiClient", "JavaScript (ESM)", "Отправляет текстовое сообщение")
-    Component(data_client, "worldBankApiClient", "JavaScript (ESM)", "Запрашивает данные с таймаутом и разбирает ответ API")
+  Boundary(adapters, "supabase/src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "TypeScript", "Отправляет текстовое сообщение")
+    Component(data_client, "worldBankApiClient", "TypeScript", "Запрашивает данные с таймаутом и разбирает ответ API")
   }
 }
 
-Rel(telegram, routes, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(telegram, handler, "Передаёт обновление с секретом", "HTTPS POST /functions/v1/telegram-webhook")
+Rel(handler, routes, "Передаёт разобранное обновление")
 Rel(routes, use_case, "Передаёт chatId и разобранные аргументы команды")
 Rel(use_case, directory, "Ищет код по русскому названию без сетевого запроса")
 Rel(use_case, data_client, "Передаёт один или два проверенных кода страны и год")

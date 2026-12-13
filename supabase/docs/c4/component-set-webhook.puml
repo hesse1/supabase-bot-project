@@ -1,0 +1,18 @@
+@startuml Component_SetWebhook
+!include <C4/C4_Component>
+
+title Компоненты set-webhook
+
+System_Ext(telegram, "Telegram Bot API", "Регистрирует адрес доставки обновлений")
+
+Container_Boundary(setWebhook, "set-webhook") {
+  Component(handler, "HTTP-обработчик", "TypeScript", "Строит публичный URL telegram-webhook и инициирует регистрацию")
+  Component(config, "config", "TypeScript", "Читает и проверяет переменные окружения")
+  Component(telegram_client, "telegramApiClient", "TypeScript", "Передаёт адрес и секрет в Telegram")
+}
+
+Rel(handler, config, "Читает PUBLIC_URL")
+Rel(handler, telegram_client, "Передаёт URL вебхука")
+Rel(telegram_client, config, "Читает токен бота и секрет вебхука")
+Rel(telegram_client, telegram, "Регистрирует адрес и секрет", "HTTPS POST setWebhook")
+@enduml

@@ -1,33 +1,39 @@
 @startuml Deployment_Production
 !include <C4/C4_Deployment>
 
-title Развёртывание Telegram-бота — production
+title Развёртывание Telegram-бота — облако Supabase
 
-Person(operator, "Оператор", "Проверяет состояние сервиса по публичному URL")
+Person(user, "Пользователь Telegram", "Отправляет команды и получает ответы в чате")
 System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
-System_Ext(weather, "WeatherAPI.com", "Текущая погода")
-System_Ext(currency, "Frankfurter", "Курсы валют")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют")
 System_Ext(jokeApi, "JokeAPI", "Случайные шутки")
 System_Ext(dogApi, "Dog CEO API", "Адрес случайного фото")
 System_Ext(dogImages, "Хост изображений Dog CEO", "Файлы фотографий")
 System_Ext(worldBank, "World Bank Indicators API", "Численность населения стран по годам")
-System_Ext(geocoding, "Open-Meteo Geocoding API", "Города и часовые пояса")
+System_Ext(geocoding, "Open-Meteo Geocoding API", "Поиск городов и часовых поясов")
 
-Deployment_Node(render, "Render", "Облачная платформа") {
-  Deployment_Node(web_service, "ai-fullstack-week2-bot", "Render Web Service, Native Node.js Runtime") {
-    Container(app, "Приложение бота", "Node.js, Hono", "HTTP-сервер на порту из окружения Render")
+Deployment_Node(supabase, "Облачный проект Supabase", "Production") {
+  Deployment_Node(gateway, "Шлюз Supabase", "HTTPS API Gateway")
+  Deployment_Node(edgeRuntime, "Supabase Edge Runtime", "Deno") {
+    Container(telegramWebhook, "telegram-webhook", "Supabase Edge Function, Deno, TypeScript", "Проверяет секрет Telegram, обрабатывает обновление и отправляет ответ")
+    Container(setWebhook, "set-webhook", "Supabase Edge Function, Deno, TypeScript", "Регистрирует адрес вебхука и секрет в Telegram")
+    Container(health, "health", "Supabase Edge Function, Deno, TypeScript", "Возвращает HTTP 200 и JSON со статусом")
   }
 }
 
-Rel(operator, app, "Проверяет состояние", "HTTPS GET /health")
-Rel(telegram, app, "Передаёт обновление", "HTTPS POST /telegram/webhook")
-Rel(app, telegram, "Регистрирует webhook и отправляет сообщения", "HTTPS/JSON")
-Rel(app, weather, "Запрашивает текущую погоду", "HTTPS/JSON")
-Rel(app, currency, "Запрашивает курс валютной пары", "HTTPS/JSON")
-Rel(app, geocoding, "Запрашивает город и часовой пояс", "HTTPS/JSON")
-Rel(app, jokeApi, "Запрашивает случайную шутку в безопасном режиме", "HTTPS/JSON")
-Rel(app, worldBank, "Запрашивает население одной или двух стран за выбранный год", "HTTPS/JSON")
-Rel(app, dogApi, "Запрашивает URL случайного фото", "HTTPS/JSON")
-Rel(app, telegram, "Передаёт URL фото для /dog", "HTTPS POST sendPhoto")
+Rel(telegram, gateway, "Передаёт обновление основного бота с секретом", "HTTPS POST /functions/v1/telegram-webhook")
+Rel(gateway, telegramWebhook, "Передаёт обновление и заголовок секрета", "HTTP POST")
+Rel(gateway, setWebhook, "Передаёт запрос регистрации", "HTTP POST")
+Rel(gateway, health, "Передаёт запрос проверки", "HTTP GET")
+Rel(user, telegram, "Отправляет команды и получает ответы", "Telegram")
+Rel(setWebhook, telegram, "Передаёт адрес вебхука и секрет", "HTTPS POST setWebhook")
+Rel(telegramWebhook, telegram, "Получает имя бота, отправляет текст и фото", "HTTPS POST getMe / sendMessage / sendPhoto")
+Rel(telegramWebhook, weatherApi, "Запрашивает текущую погоду", "HTTPS/JSON")
+Rel(telegramWebhook, frankfurter, "Запрашивает курс или проверяет код валюты", "HTTPS/JSON")
+Rel(telegramWebhook, geocoding, "Ищет город и его часовой пояс", "HTTPS/JSON")
+Rel(telegramWebhook, jokeApi, "Запрашивает случайную шутку в безопасном режиме", "HTTPS/JSON")
+Rel(telegramWebhook, worldBank, "Запрашивает население одной или двух стран за выбранный год", "HTTPS/JSON")
+Rel(telegramWebhook, dogApi, "Запрашивает URL случайного фото", "HTTPS/JSON")
 Rel(telegram, dogImages, "Загружает фото по URL", "HTTPS GET")
 @enduml

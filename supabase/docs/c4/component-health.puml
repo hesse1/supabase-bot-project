@@ -1,0 +1,10 @@
+@startuml Component_Health
+!include <C4/C4_Component>
+
+title Компоненты health
+
+Container_Boundary(health, "health") {
+  Component(handler, "HTTP-обработчик", "TypeScript", "На GET возвращает HTTP 200 и JSON со статусом ok")
+}
+
+@enduml

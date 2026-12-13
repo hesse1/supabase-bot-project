@@ -7,21 +7,23 @@ System_Ext(telegram, "Telegram Bot API", "Передаёт обновления 
 System_Ext(provider, "Dog CEO API", "Источник данных для команды")
 System_Ext(dogImages, "Хост изображений Dog CEO", "Хранит файлы фотографий")
 
-Container_Boundary(app, "Приложение бота") {
-  Boundary(presentation, "src/presentation/") {
-    Component(routes, "telegramRoutes", "Hono", "Проверяет секрет вебхука и маршрутизирует сообщения")
-    Component(presenter, "dogPresenter", "JavaScript (ESM)", "Форматирует сообщения об ошибках сервиса и отправки фото")
+Container_Boundary(telegramWebhook, "telegram-webhook") {
+  Component(handler, "HTTP-обработчик", "TypeScript", "Проверяет секрет Telegram и читает JSON обновления")
+  Boundary(presentation, "supabase/src/presentation/") {
+    Component(routes, "routeTelegramUpdate", "TypeScript", "Разбирает сообщение и вызывает сценарий")
+    Component(presenter, "dogPresenter", "TypeScript", "Форматирует сообщения об ошибках сервиса и отправки фото")
   }
-  Boundary(application, "src/application/") {
-    Component(use_case, "dogUseCase", "JavaScript (ESM)", "Запрашивает фото и отправляет его в чат. При ошибке выбирает текстовый ответ")
+  Boundary(application, "supabase/src/application/") {
+    Component(use_case, "dogUseCase", "TypeScript", "Запрашивает фото и отправляет его в чат. При ошибке выбирает текстовый ответ")
   }
-  Boundary(adapters, "src/adapters/") {
-    Component(telegram_client, "telegramApiClient", "JavaScript (ESM)", "Отправляет текстовые сообщения и фото по URL")
-    Component(data_client, "dogApiClient", "JavaScript (ESM)", "Запрашивает URL случайного фото")
+  Boundary(adapters, "supabase/src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "TypeScript", "Отправляет текстовые сообщения и фото по URL")
+    Component(data_client, "dogApiClient", "TypeScript", "Запрашивает URL случайного фото")
   }
 }
 
-Rel(telegram, routes, "Передаёт Update", "HTTPS POST /telegram/webhook")
+Rel(telegram, handler, "Передаёт обновление с секретом", "HTTPS POST /functions/v1/telegram-webhook")
+Rel(handler, routes, "Передаёт разобранное обновление")
 Rel(routes, use_case, "Передаёт chatId")
 Rel(use_case, presenter, "Получает сообщение об ошибке")
 Rel(use_case, telegram_client, "Передаёт chatId и URL фото или текст ошибки")

@@ -1,0 +1,47 @@
+@startuml Component_TelegramWebhook
+!include <C4/C4_Component>
+
+title Компоненты telegram-webhook
+
+System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода")
+System_Ext(jokeApi, "JokeAPI", "Случайные шутки")
+System_Ext(dogApi, "Dog CEO API", "Адрес случайного фото")
+System_Ext(geocoding, "Open-Meteo Geocoding API", "Города и часовые пояса")
+System_Ext(worldBank, "World Bank Indicators API", "Численность населения стран по годам")
+
+Container_Boundary(telegramWebhook, "telegram-webhook") {
+  Component(handler, "HTTP-обработчик", "TypeScript", "Проверяет секрет Telegram, читает JSON и формирует HTTP-ответ")
+  Component(config, "config", "TypeScript", "Читает и проверяет переменные окружения")
+  Boundary(presentation, "supabase/src/presentation/") {
+    Component(routes, "routeTelegramUpdate", "TypeScript", "Проверяет chatId, разбирает команду и передаёт именованные аргументы сценарию")
+    Component(presenters, "Презентеры сценариев", "TypeScript", "Форматируют ответы")
+  }
+  Boundary(application, "supabase/src/application/") {
+    Component(useCases, "Пользовательские сценарии", "TypeScript", "Обрабатывают /start, /convert, /weather, /joke, /dog, /time, /population и нераспознанные сообщения")
+  }
+  Boundary(adapters, "supabase/src/adapters/") {
+    Component(telegram_client, "telegramApiClient", "TypeScript", "Запрашивает имя бота и отправляет сообщения и фото")
+    Component(dataClients, "Клиенты внешних сервисов", "TypeScript", "Получают курсы, погоду, шутки, фото, часовые пояса и население")
+  }
+}
+
+Rel(telegram, handler, "Передаёт обновление с секретом", "HTTPS POST /functions/v1/telegram-webhook")
+Rel(handler, config, "Читает ожидаемый секрет вебхука")
+Rel(handler, routes, "Передаёт разобранное обновление")
+Rel(routes, useCases, "Выбирает сценарий и передаёт аргументы")
+Rel(routes, telegram_client, "Узнаёт имя бота для команд с @имя_бота")
+Rel(useCases, presenters, "Передают результат для форматирования")
+Rel(useCases, telegram_client, "Передают текст или URL фото для отправки")
+Rel(useCases, dataClients, "Запрашивают данные по аргументам команды")
+Rel(telegram_client, config, "Читает токен Telegram")
+Rel(dataClients, config, "Клиент погоды читает ключ WeatherAPI")
+Rel(telegram_client, telegram, "Получает имя бота и отправляет ответы", "HTTPS POST getMe / sendMessage / sendPhoto")
+Rel(dataClients, frankfurter, "Запрашивают курсы и проверяют коды валют", "HTTPS/JSON")
+Rel(dataClients, weatherApi, "Запрашивают погоду", "HTTPS/JSON")
+Rel(dataClients, jokeApi, "Запрашивают шутку", "HTTPS/JSON")
+Rel(dataClients, dogApi, "Запрашивают URL фото", "HTTPS/JSON")
+Rel(dataClients, geocoding, "Ищут город и часовой пояс", "HTTPS/JSON")
+Rel(dataClients, worldBank, "Запрашивают население", "HTTPS/JSON")
+@enduml

@@ -1,35 +1,45 @@
 @startuml Deployment_Local
 !include <C4/C4_Deployment>
 
-title Развёртывание Telegram-бота — локально
+title Развёртывание Telegram-бота — локально (dev-бот)
 
-Person(developer, "Разработчик", "Проверяет состояние локального HTTP-сервера")
+Person(user, "Пользователь Telegram", "Отправляет команды и получает ответы в чате")
 System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
-System_Ext(cloudflare, "Cloudflare Tunnel", "Публикует HTTPS-адрес для вебхука")
-System_Ext(weather, "WeatherAPI.com", "Текущая погода")
-System_Ext(currency, "Frankfurter", "Курсы валют")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют")
 System_Ext(jokeApi, "JokeAPI", "Случайные шутки")
 System_Ext(dogApi, "Dog CEO API", "Адрес случайного фото")
 System_Ext(dogImages, "Хост изображений Dog CEO", "Файлы фотографий")
 System_Ext(worldBank, "World Bank Indicators API", "Численность населения стран по годам")
-System_Ext(geocoding, "Open-Meteo Geocoding API", "Города и часовые пояса")
+System_Ext(geocoding, "Open-Meteo Geocoding API", "Поиск городов и часовых поясов")
+System_Ext(cloudflare, "Cloudflare Tunnel", "Публичный HTTPS-адрес локального вебхука")
 
-Deployment_Node(local, "Компьютер разработчика", "Локальное окружение") {
+Deployment_Node(workstation, "Компьютер разработчика", "Локальное окружение") {
   Deployment_Node(tunnel, "cloudflared", "Cloudflare Tunnel Connector")
-  Container(app, "Приложение бота", "Node.js, Hono", "HTTP-сервер на порту 3002")
+  Deployment_Node(localStack, "Локальный Supabase", "Docker") {
+    Deployment_Node(gateway, "Шлюз Supabase", "Kong, порт 54321")
+    Deployment_Node(edgeRuntime, "Supabase Edge Runtime", "Deno 2") {
+      Container(telegramWebhook, "telegram-webhook", "Supabase Edge Function, Deno, TypeScript", "Проверяет секрет Telegram, обрабатывает обновление и отправляет ответ")
+      Container(setWebhook, "set-webhook", "Supabase Edge Function, Deno, TypeScript", "Регистрирует адрес вебхука и секрет в Telegram")
+      Container(health, "health", "Supabase Edge Function, Deno, TypeScript", "Возвращает HTTP 200 и JSON со статусом")
+    }
+  }
 }
 
-Rel(developer, app, "Проверяет состояние", "HTTP GET /health")
-Rel(telegram, cloudflare, "Передаёт обновление", "HTTPS POST /telegram/webhook")
-Rel(tunnel, cloudflare, "Устанавливает туннель для входящих запросов")
-Rel(tunnel, app, "Передаёт webhook", "HTTP POST /telegram/webhook")
-Rel(app, telegram, "Регистрирует webhook и отправляет сообщения", "HTTPS/JSON")
-Rel(app, weather, "Запрашивает текущую погоду", "HTTPS/JSON")
-Rel(app, currency, "Запрашивает курс валютной пары", "HTTPS/JSON")
-Rel(app, geocoding, "Запрашивает город и часовой пояс", "HTTPS/JSON")
-Rel(app, jokeApi, "Запрашивает случайную шутку в безопасном режиме", "HTTPS/JSON")
-Rel(app, worldBank, "Запрашивает население одной или двух стран за выбранный год", "HTTPS/JSON")
-Rel(app, dogApi, "Запрашивает URL случайного фото", "HTTPS/JSON")
-Rel(app, telegram, "Передаёт URL фото для /dog", "HTTPS POST sendPhoto")
+Rel(telegram, cloudflare, "Передаёт обновление dev-бота с секретом", "HTTPS POST /functions/v1/telegram-webhook")
+Rel(tunnel, cloudflare, "Подключается к публичному концу туннеля и принимает запросы", "Cloudflare Tunnel")
+Rel(tunnel, gateway, "Передаёт вебхук на 127.0.0.1:54321", "HTTP POST")
+Rel(gateway, telegramWebhook, "Передаёт обновление и заголовок секрета", "HTTP POST")
+Rel(gateway, setWebhook, "Передаёт запрос регистрации", "HTTP POST")
+Rel(gateway, health, "Передаёт запрос проверки", "HTTP GET")
+Rel(user, telegram, "Отправляет команды и получает ответы", "Telegram")
+Rel(setWebhook, telegram, "Передаёт адрес вебхука и секрет", "HTTPS POST setWebhook")
+Rel(telegramWebhook, telegram, "Получает имя бота, отправляет текст и фото", "HTTPS POST getMe / sendMessage / sendPhoto")
+Rel(telegramWebhook, weatherApi, "Запрашивает текущую погоду", "HTTPS/JSON")
+Rel(telegramWebhook, frankfurter, "Запрашивает курс или проверяет код валюты", "HTTPS/JSON")
+Rel(telegramWebhook, geocoding, "Ищет город и его часовой пояс", "HTTPS/JSON")
+Rel(telegramWebhook, jokeApi, "Запрашивает случайную шутку в безопасном режиме", "HTTPS/JSON")
+Rel(telegramWebhook, worldBank, "Запрашивает население одной или двух стран за выбранный год", "HTTPS/JSON")
+Rel(telegramWebhook, dogApi, "Запрашивает URL случайного фото", "HTTPS/JSON")
 Rel(telegram, dogImages, "Загружает фото по URL", "HTTPS GET")
 @enduml
