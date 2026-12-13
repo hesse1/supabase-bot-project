@@ -11,3 +11,4 @@ AGENTS.md
 token.mjs
 .vscode
 .temp
+/supabase/.branches/
