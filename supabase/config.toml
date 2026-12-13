@@ -1,0 +1,53 @@
+#:schema https://supabase.com/schemas/config/v1.json
+
+project_id = "03-supabase"
+
+[functions.telegram-webhook]
+verify_jwt = false
+
+[functions.set-webhook]
+verify_jwt = false
+
+[api]
+# The gateway still serves Edge Functions when PostgREST is disabled.
+enabled = false
+port = 54321
+
+[db]
+port = 54322
+health_timeout = "2m"
+major_version = 17
+
+[db.pooler]
+enabled = false
+
+[db.seed]
+enabled = false
+
+[auth]
+enabled = false
+
+[realtime]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[storage]
+enabled = false
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1"
+
+[edge_runtime]
+enabled = true
+policy = "per_worker"
+inspector_port = 8083
+deno_version = 2
+
+[analytics]
+enabled = true
+port = 54327
+backend = "postgres"
