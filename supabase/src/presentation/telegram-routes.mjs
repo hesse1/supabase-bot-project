@@ -1,5 +1,4 @@
-import { Hono } from 'hono';
-
+import { telegramApiClient } from '../adapters/telegram-bot-client.mjs';
 import { convertCurrencyUseCase } from '../application/convert-currency-use-case.mjs';
 import { dogUseCase } from '../application/dog-use-case.mjs';
 import { jokeUseCase } from '../application/joke-use-case.mjs';
@@ -8,31 +7,33 @@ import { startMessageUseCase } from '../application/start-message-use-case.mjs';
 import { timeUseCase } from '../application/time-use-case.mjs';
 import { unknownCommandUseCase } from '../application/unknown-command-use-case.mjs';
 import { weatherUseCase } from '../application/weather-use-case.mjs';
-import { config } from '../config.mjs';
 
-export const BOT_USERNAME_CONTEXT_KEY = 'botUsername';
+let botUsernamePromise;
 
-export const telegramRoutes = new Hono();
+function getBotUsername() {
+  botUsernamePromise ??= telegramApiClient.getUsername()
+    .then((username) => username.toLowerCase())
+    .catch((error) => {
+      botUsernamePromise = undefined;
+      throw error;
+    });
+  return botUsernamePromise;
+}
 
-telegramRoutes.post('/webhook', async (context) => {
-  if (context.req.header('X-Telegram-Bot-Api-Secret-Token') !== config.webhookSecret) {
-    return context.json({ message: 'Unauthorized' }, 401);
-  }
-
-  const update = await context.req.json().catch(() => null);
+export async function routeTelegramUpdate(update) {
   const message = update?.message;
   const chatId = message?.chat?.id;
 
   if (!Number.isSafeInteger(chatId)) {
-    return context.json({ ok: true });
+    return;
   }
 
   const text = typeof message.text === 'string' ? message.text.trim() : '';
   const [firstWord, ...args] = text.split(/\s+/);
   const commandWord = firstWord.toLowerCase();
   const addressedCommand = /^(\/[a-z0-9_]+)@([a-z0-9_]+)$/.exec(commandWord);
-  if (addressedCommand && addressedCommand[2] !== context.get(BOT_USERNAME_CONTEXT_KEY)) {
-    return context.json({ ok: true });
+  if (addressedCommand && addressedCommand[2] !== await getBotUsername()) {
+    return;
   }
   const command = addressedCommand?.[1] ?? commandWord;
 
@@ -70,9 +71,7 @@ telegramRoutes.post('/webhook', async (context) => {
     default:
       await unknownCommandUseCase.execute({ chatId });
   }
-
-  return context.json({ ok: true });
-});
+}
 
 function parseConvertArgs(args) {
   if (args.length !== 3) {

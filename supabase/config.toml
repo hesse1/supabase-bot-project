@@ -8,6 +8,9 @@ verify_jwt = false
 [functions.set-webhook]
 verify_jwt = false
 
+[functions.health]
+verify_jwt = false
+
 [api]
 # The gateway still serves Edge Functions when PostgREST is disabled.
 enabled = false
