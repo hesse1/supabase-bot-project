@@ -8,10 +8,10 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
 
 ## Register the Telegram webhook
 
-After deploying `telegram-webhook` and `set-webhook`, send a POST request to register the webhook. Set `API_TELEGRAM_TOKEN` (or `TELEGRAM_BOT_TOKEN`) and `WEBHOOK_SECRET` in the Edge Function environment.
+After deploying `telegram-webhook` and `set-webhook`, set `API_TELEGRAM_TOKEN` (or `TELEGRAM_BOT_TOKEN`), `WEBHOOK_SECRET`, and `PUBLIC_URL` in the Edge Function environment. Use the public base URL of the deployment or the HTTPS tunnel for `PUBLIC_URL`. Then send a POST request to register the webhook.
 
 ```sh
 curl --fail-with-body -X POST 'https://<project-ref>.supabase.co/functions/v1/set-webhook'
 ```
 
-The function registers `/functions/v1/telegram-webhook` on `SUPABASE_URL`. Set `PUBLIC_URL` to override the base URL, for example when using an HTTPS tunnel during local development.
+The function registers `/functions/v1/telegram-webhook` at the base address configured in `PUBLIC_URL`.
