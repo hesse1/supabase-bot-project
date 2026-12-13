@@ -11,22 +11,27 @@
 
 ## Локальный запуск
 
-1. Выполните `pnpm install --frozen-lockfile` в `week2/`. Для запуска нужны Node.js 22.9+ и pnpm, для вебхука — cloudflared.
-2. Скопируйте `.env.example` в `.env` и заполните `API_TELEGRAM_TOKEN`, `WEBHOOK_SECRET` и `WEATHER_API_KEY`. Значения для своей машины можно переопределить в `.env.local`. Переменные окружения процесса имеют приоритет над обоими файлами.
-3. Выполните `pnpm tunnel` и задайте `PUBLIC_URL` в `.env.local` равным HTTPS-адресу туннеля. Для локальной разработки используйте отдельный Telegram-бот, поскольку запуск меняет зарегистрированный вебхук.
-4. Выполните `pnpm start` и проверьте `curl -i http://localhost:3002/health`. Ожидаемый ответ — `200` и `{"status":"ok"}`.
+Для локального запуска нужны Deno, Supabase CLI, запущенный Docker и `cloudflared`. Команды выполняйте из корня репозитория.
 
-## Render
+1. Скопируйте `supabase/functions/.env.example` в `supabase/functions/.env`. Задайте `API_TELEGRAM_TOKEN` отдельного dev-бота, `WEBHOOK_SECRET` и `WEATHER_API_KEY`. Файл с секретами храните локально.
+2. Выполните `deno task dev:start`. Скрипт поднимает стек Supabase и туннель, записывает адрес туннеля в `PUBLIC_URL` и регистрирует вебхук при первом запуске или смене адреса.
+3. Отправьте `/start` dev-боту. Для проверки HTTP выполните `curl -i http://127.0.0.1:54321/functions/v1/health`. Ожидаемый ответ — HTTP `200` и JSON `{"status":"ok"}`.
 
-Создайте Blueprint для ветки `week2` с путём `week2/render.yaml`. Задайте `API_TELEGRAM_TOKEN`, `WEBHOOK_SECRET` и `WEATHER_API_KEY` в настройках сервиса. Бот использует `RENDER_EXTERNAL_URL` как публичный адрес и `PORT` как порт сервера. Для проверки откройте `https://<ваш-сервис>/health`.
+Для запуска функций с hot reload используйте `deno task dev:fn`. Для остановки стека и туннеля выполните `deno task dev:down`. Список задач доступен через `deno task`.
 
-Автодеплой запускается при изменениях исходников, файлов зависимостей или Blueprint. Изменения только в документации его не запускают.
+## Деплой на Supabase
+
+1. Если репозиторий ещё не привязан к облачному проекту, выполните `supabase login` и `supabase link --project-ref <project-ref>`.
+2. Из корня репозитория выполните `supabase functions deploy`. CLI опубликует `telegram-webhook`, `set-webhook` и `health`.
+3. Проверьте публичный `GET https://<project-ref>.supabase.co/functions/v1/health`. Функция должна вернуть HTTP `200` и JSON `{"status":"ok"}`.
+4. Перед переключением бота задайте в **Edge Function Secrets** проекта Supabase `API_TELEGRAM_TOKEN` основного бота, `WEBHOOK_SECRET`, `WEATHER_API_KEY` и `PUBLIC_URL=https://<project-ref>.supabase.co`.
+5. Выполните `curl --fail-with-body -X POST "https://<project-ref>.supabase.co/functions/v1/set-webhook"`, подставив идентификатор проекта. Ожидаемый ответ — `{"ok":true}`. Затем отправьте `/start` основному боту.
 
 ## Ручная проверка
 
 | Действие | Ожидаемый результат |
 | --- | --- |
-| Открыть `GET /health` по публичному адресу бэкенда | HTTP `200` и JSON `{"status":"ok"}` |
+| Открыть `GET /functions/v1/health` по публичному адресу Supabase | HTTP `200` и JSON `{"status":"ok"}` |
 | Отправить `/start` | Приветствие и примеры команд, включая `/time`, `/joke`, `/dog` и `/population` |
 | Отправить `/weather Минск` и `/convert 100 USD EUR` | Бот показывает погоду и результат конвертации соответственно |
 | Отправить `/time Токио` | Местные дата и время в Токио с точностью до минуты и часовой пояс `Asia/Tokyo` |
@@ -41,6 +46,8 @@
 | Отправить `/joke foo` | «Не нашёл шуток в категории „foo“» и подсказка с категориями и форматом |
 | Отправить `/joke programming please` | «Не понял запрос» и подсказка по формату |
 | Отправить `/dog` | В чате появляется фотография собаки |
+| Отправить обычный текст, неизвестную команду или стикер | Бот отвечает списком доступных команд |
+| Отправить `/convert 100 US EUR` | «🤔 Не понял запрос.» и подсказка по формату |
 | Отправить `/joke` при недоступном JokeAPI | «Сервис шуток сейчас недоступен, попробуй позже» |
 | Отправить `/dog` при недоступном Dog CEO API | «Сервис с фото собак сейчас недоступен, попробуй позже» |
 | Отправить `/population Китай` | Код `CN` и примеры запроса для одной страны и для сравнения |
@@ -51,17 +58,20 @@
 | Запросить население страны за год, для которого Всемирный банк не вернул значение | Сообщение об отсутствии данных с годом и кодом страны |
 | Отправить `/population CN 2023` при недоступном World Bank Indicators API | «Не удалось получить данные о населении. Попробуйте позже» |
 
-Чтобы проверить сбои, на локальном экземпляре поочерёдно замените домен внешнего API в соответствующем адаптере на `example.invalid` и перезапустите бота. После каждого сбоя отправьте `/start`, чтобы проверить, что бот продолжает отвечать, и восстановите исходный адрес перед проверкой следующего сервиса. [Open-Meteo Geocoding](src/adapters/geocoding-api-client.mjs) · [JokeAPI](src/adapters/joke-api-client.mjs) · [Dog CEO API](src/adapters/dog-api-client.mjs) · [World Bank Indicators API](src/adapters/world-bank-api-client.mjs)
+Чтобы проверить сбои, на локальном экземпляре поочерёдно замените домен внешнего API в соответствующем адаптере на `example.invalid` и запустите функции через `deno task dev:fn`. После каждого сбоя отправьте `/start`, чтобы проверить, что бот продолжает отвечать, и восстановите исходный адрес перед проверкой следующего сервиса. [Open-Meteo Geocoding](supabase/src/adapters/geocoding-api-client.ts) · [JokeAPI](supabase/src/adapters/joke-api-client.ts) · [Dog CEO API](supabase/src/adapters/dog-api-client.ts) · [World Bank Indicators API](supabase/src/adapters/world-bank-api-client.ts)
 
 ## Спецификации и сценарии
 
-- `/time` — [спецификация](docs/spec/05-time.md) и [диаграмма сценария](docs/use-cases/user/uc-check-local-time.puml).
-- `/joke` — [спецификация](docs/spec/03-joke.md) и [диаграмма сценария](docs/use-cases/user/uc-get-joke.puml).
-- `/dog` — [спецификация](docs/spec/04-dog.md) и [диаграмма сценария](docs/use-cases/user/uc-get-dog-photo.puml).
-- `/population` — [спецификация](docs/spec/06-population.md) и [диаграмма сценария](docs/use-cases/user/uc-population.puml).
+- `/convert` — [спецификация](supabase/docs/spec/01-currency-exchange.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-convert-currency.puml).
+- `/weather` — [спецификация](supabase/docs/spec/02-weather.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-check-weather.puml).
+- `/joke` — [спецификация](supabase/docs/spec/03-joke.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-get-joke.puml).
+- `/dog` — [спецификация](supabase/docs/spec/04-dog.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-get-dog-photo.puml).
+- `/time` — [спецификация](supabase/docs/spec/05-time.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-check-local-time.puml).
+- `/population` — [спецификация](supabase/docs/spec/06-population.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-population.puml).
 
 ## Диаграммы C4
 
-- [Контекст](docs/c4/context.puml) и [контейнеры](docs/c4/container.puml)
-- Компоненты сценариев [/start](docs/c4/component-start-message.puml), [/weather](docs/c4/component-weather.puml), [/time](docs/c4/component-time.puml), [/convert](docs/c4/component-convert-currency.puml), [/joke](docs/c4/component-joke.puml), [/dog](docs/c4/component-dog.puml), [/population](docs/c4/component-population.puml) и [обработки неизвестной команды или сообщения без текста](docs/c4/component-unknown-command.puml)
-- Развёртывание [локально](docs/c4/deployment-local.puml) и [на Render](docs/c4/deployment-production.puml)
+- [Контекст](supabase/docs/c4/context.puml) и [контейнеры](supabase/docs/c4/container.puml)
+- Компоненты функций [telegram-webhook](supabase/docs/c4/component-telegram-webhook.puml), [set-webhook](supabase/docs/c4/component-set-webhook.puml) и [health](supabase/docs/c4/component-health.puml)
+- Компоненты сценариев [/start](supabase/docs/c4/component-start-message.puml), [/weather](supabase/docs/c4/component-weather.puml), [/time](supabase/docs/c4/component-time.puml), [/convert](supabase/docs/c4/component-convert-currency.puml), [/joke](supabase/docs/c4/component-joke.puml), [/dog](supabase/docs/c4/component-dog.puml), [/population](supabase/docs/c4/component-population.puml) и [обработки неизвестной команды или сообщения без текста](supabase/docs/c4/component-unknown-command.puml)
+- Развёртывание [локально](supabase/docs/c4/deployment-local.puml) и [в облаке Supabase](supabase/docs/c4/deployment-production.puml)
