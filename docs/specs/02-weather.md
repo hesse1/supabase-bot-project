@@ -22,10 +22,9 @@ answers:
   - по каким критериям приёмки проверяется доработка «погода»
 related: [01-currency-exchange.md]
 source_files:
-  [
-    lesson-1-telegram-bot/part-2-bot-commands/materials/code-examples/01-currency-exchange,
-    lesson-1-telegram-bot/part-2-bot-commands/materials/code-examples/02-weather,
-  ]
+  - ../../supabase/src/presentation/telegram-routes.ts
+  - ../../supabase/src/application/weather-use-case.ts
+  - ../../supabase/src/presentation/weather-presenter.ts
 last_reviewed: 2026-11-11
 ---
 

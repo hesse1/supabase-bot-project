@@ -9,14 +9,14 @@ answers:
   - что бот отвечает, если город не указан, не найден или время недоступно
   - откуда бот получает часовой пояс города
   - по каким критериям проверяется команда /time
-related: [02-weather.md, 03-joke.md, ../use-cases/user/uc-check-local-time.puml]
+related: [02-weather.md, 03-joke.md, ../../supabase/docs/use-cases/user/uc-check-local-time.puml]
 source_files:
-  - ../../src/presentation/telegram-routes.mjs
-  - ../../src/application/time-use-case.mjs
-  - ../../src/presentation/time-presenter.mjs
-  - ../../src/presentation/start-message-presenter.mjs
-  - ../../src/presentation/unknown-command-presenter.mjs
-  - ../../src/adapters/geocoding-api-client.mjs
+  - ../../supabase/src/presentation/telegram-routes.ts
+  - ../../supabase/src/application/time-use-case.ts
+  - ../../supabase/src/presentation/time-presenter.ts
+  - ../../supabase/src/presentation/start-message-presenter.ts
+  - ../../supabase/src/presentation/unknown-command-presenter.ts
+  - ../../supabase/src/adapters/geocoding-api-client.ts
 last_reviewed: 2026-12-11
 ---
 
@@ -84,7 +84,7 @@ last_reviewed: 2026-12-11
 | Поиск не нашёл город | `❌ Город не найден. Проверьте название и попробуйте ещё раз.` |
 | Поиск недоступен, вернул ошибку или для найденного города отсутствует либо не распознаётся часовой пояс | `⚠️ Не удалось получить время. Попробуйте ещё раз позже.` |
 
-[Диаграмма сценария](../use-cases/user/uc-check-local-time.puml)
+[Диаграмма сценария](../../supabase/docs/use-cases/user/uc-check-local-time.puml)
 
 ### FR-3. Приветствие (`/start`)
 

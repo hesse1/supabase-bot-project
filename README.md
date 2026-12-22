@@ -62,12 +62,12 @@
 
 ## Спецификации и сценарии
 
-- `/convert` — [спецификация](supabase/docs/spec/01-currency-exchange.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-convert-currency.puml).
-- `/weather` — [спецификация](supabase/docs/spec/02-weather.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-check-weather.puml).
-- `/joke` — [спецификация](supabase/docs/spec/03-joke.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-get-joke.puml).
-- `/dog` — [спецификация](supabase/docs/spec/04-dog.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-get-dog-photo.puml).
-- `/time` — [спецификация](supabase/docs/spec/05-time.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-check-local-time.puml).
-- `/population` — [спецификация](supabase/docs/spec/06-population.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-population.puml).
+- `/convert` — [спецификация](docs/specs/01-currency-exchange.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-convert-currency.puml).
+- `/weather` — [спецификация](docs/specs/02-weather.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-check-weather.puml).
+- `/joke` — [спецификация](docs/specs/03-joke.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-get-joke.puml).
+- `/dog` — [спецификация](docs/specs/04-dog.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-get-dog-photo.puml).
+- `/time` — [спецификация](docs/specs/05-time.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-check-local-time.puml).
+- `/population` — [спецификация](docs/specs/06-population.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-population.puml).
 
 ## Диаграммы C4
 

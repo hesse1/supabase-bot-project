@@ -12,10 +12,10 @@ answers:
   - откуда бот получает данные и по каким критериям проверяется команда /population
 related: [01-currency-exchange.md, 05-time.md]
 source_files:
-  - ../../src/presentation/telegram-routes.mjs
-  - ../../src/presentation/start-message-presenter.mjs
-  - ../../src/presentation/unknown-command-presenter.mjs
-  - ../../src/adapters/world-bank-api-client.mjs
+  - ../../supabase/src/presentation/telegram-routes.ts
+  - ../../supabase/src/presentation/start-message-presenter.ts
+  - ../../supabase/src/presentation/unknown-command-presenter.ts
+  - ../../supabase/src/adapters/world-bank-api-client.ts
 last_reviewed: 2026-12-11
 ---
 

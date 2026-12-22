@@ -10,7 +10,7 @@ answers:
   - что бот отвечает, если категория не найдена или сервис шуток недоступен
   - по каким критериям приёмки проверяется доработка «шутки»
 related: [02-weather.md, 04-dog.md]
-source_files: [week2/src/application/joke-use-case.mjs, week2/src/adapters/joke-api-client.mjs, week2/src/presentation/joke-presenter.mjs, week2/src/presentation/unknown-command-presenter.mjs]
+source_files: [../../supabase/src/application/joke-use-case.ts, ../../supabase/src/adapters/joke-api-client.ts, ../../supabase/src/presentation/joke-presenter.ts, ../../supabase/src/presentation/unknown-command-presenter.ts]
 last_reviewed: 2026-12-11
 ---
 # ТЗ: Telegram-бот - шутки
@@ -127,7 +127,7 @@ A meowntain.
  
 ### FR-4. Обработка нераспознанного сообщения (изменение)
  
-В ответ на нераспознанное сообщение бот показывает список команд. В список добавляется строка о шутках, а ответ начинается с «Рад буду помочь, выбери команду». [Диаграмма сценария](../use-cases/user/uc-unknown-command.puml)
+В ответ на нераспознанное сообщение бот показывает список команд. В список добавляется строка о шутках, а ответ начинается с «Рад буду помочь, выбери команду». [Диаграмма сценария](../../supabase/docs/use-cases/user/uc-unknown-command.puml)
  
 ```text
 Рад буду помочь, выбери команду:

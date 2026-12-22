@@ -23,10 +23,9 @@ answers:
   - по каким критериям приёмки проверяется доработка «конвертация валют»
 related: [02-weather.md]
 source_files:
-  [
-    lesson-1-telegram-bot/part-1-bot-basics/materials/code-examples/10-hono-layered-webhook-bot,
-    lesson-1-telegram-bot/part-2-bot-commands/materials/code-examples/01-currency-exchange,
-  ]
+  - ../../supabase/src/presentation/telegram-routes.ts
+  - ../../supabase/src/application/convert-currency-use-case.ts
+  - ../../supabase/src/presentation/convert-currency-presenter.ts
 last_reviewed: 2026-11-11
 ---
 
