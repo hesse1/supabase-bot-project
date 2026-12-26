@@ -5,8 +5,8 @@
       "command": "deno run --allow-run=deno,sh,pgrep --allow-read=supabase/functions/.env,supabase/.temp --allow-write=supabase/functions/.env,supabase/.temp --allow-net=127.0.0.1 scripts/dev.ts"
     },
     "dev:up": {
-      "description": "Start the minimal local Supabase stack (db, kong, edge runtime, studio, logs); env comes from supabase/functions/.env",
-      "command": "supabase start -x gotrue,realtime,storage-api,imgproxy,mailpit,postgrest,supavisor"
+      "description": "Start local Postgres, Kong, PostgREST and Edge Runtime; env comes from supabase/functions/.env",
+      "command": "supabase start -x gotrue,realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor"
     },
     "dev:stack:down": {
       "description": "Stop only the local stack, keep data volumes (dev:start uses this one to restart the stack without losing the tunnel)",

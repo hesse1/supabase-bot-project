@@ -17,7 +17,18 @@
 2. Выполните `deno task dev:start`. Скрипт поднимает стек Supabase и туннель, записывает адрес туннеля в `PUBLIC_URL` и регистрирует вебхук при первом запуске или смене адреса.
 3. Отправьте `/start` dev-боту. Для проверки HTTP выполните `curl -i http://127.0.0.1:54321/functions/v1/health`. Ожидаемый ответ — HTTP `200` и JSON `{"status":"ok"}`.
 
+Локальный стек включает Postgres, Kong, PostgREST и Edge Runtime. Если стек уже запущен с конфигурацией week3, выполните `deno task dev:start --restart`, чтобы включить PostgREST.
+
 Для запуска функций с hot reload используйте `deno task dev:fn`. Для остановки стека и туннеля выполните `deno task dev:down`. Список задач доступен через `deno task`.
+
+### pgAdmin
+
+1. Создайте `.env` в корне из `.env.example` и задайте `PGADMIN_EMAIL` и `PGADMIN_PASSWORD`. Если `.env` уже есть, добавьте в него эти переменные.
+2. На запущенном Docker Desktop выполните `docker compose up -d pgadmin`. Откройте [http://127.0.0.1:5050](http://127.0.0.1:5050) или порт из `PGADMIN_PORT` и войдите с данными из `.env`.
+3. В pgAdmin выберите **Register → Server**. Для работающего локального Supabase укажите хост `host.docker.internal` и порт `54322`. Имя базы, пользователя и пароль возьмите из строки подключения **DB URL** в выводе `supabase status`. [Подключение к хосту из Docker Desktop](https://docs.docker.com/desktop/features/networking/networking-how-tos/#i-want-to-connect-from-a-container-to-a-service-on-the-host)
+4. Откройте `Schemas → public → Tables → message_log` после применения миграции. В pgAdmin можно просматривать схему и данные. Структуру меняйте SQL-миграциями в `supabase/migrations/`.
+
+Остановите pgAdmin командой `docker compose stop pgadmin`. Настройки подключения сохраняются в томе Docker.
 
 ## Деплой на Supabase
 

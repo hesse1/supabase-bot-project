@@ -12,8 +12,7 @@ verify_jwt = false
 verify_jwt = false
 
 [api]
-# The gateway still serves Edge Functions when PostgREST is disabled.
-enabled = false
+enabled = true
 port = 54321
 
 [db]
@@ -40,7 +39,7 @@ enabled = false
 enabled = false
 
 [studio]
-enabled = true
+enabled = false
 port = 54323
 api_url = "http://127.0.0.1"
 
@@ -51,6 +50,6 @@ inspector_port = 8083
 deno_version = 2
 
 [analytics]
-enabled = true
+enabled = false
 port = 54327
 backend = "postgres"
