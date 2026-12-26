@@ -1,4 +1,5 @@
 import { telegramApiClient } from "../../src/adapters/telegram-bot-client.ts";
+import { recordConversationUseCase } from "../../src/application/record-conversation-use-case.ts";
 import { config } from "../../src/config.ts";
 import {
   parseTelegramUpdate,
@@ -35,6 +36,14 @@ export default {
     try {
       const parsed = parseTelegramUpdate(update);
       if (parsed) {
+        if (parsed.incomingMessage) {
+          await recordConversationUseCase.execute({
+            ...parsed.incomingMessage,
+            chatId: parsed.chatId,
+            role: "user",
+          });
+        }
+
         const botUsername = parsed.addressedUsername
           ? await getBotUsername()
           : undefined;

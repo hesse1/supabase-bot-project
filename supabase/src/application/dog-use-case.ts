@@ -1,6 +1,6 @@
 import { dogApiClient } from '../adapters/dog-api-client.ts';
-import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
 import { dogPresenter } from '../presentation/dog-presenter.ts';
+import { sendRecordedReply } from './send-recorded-reply.ts';
 
 export const dogUseCase = {
   async execute({ chatId }: { chatId: number }) {
@@ -8,14 +8,14 @@ export const dogUseCase = {
     try {
       photoUrl = await dogApiClient.getRandomPhotoUrl();
     } catch {
-      await telegramApiClient.sendMessage(chatId, dogPresenter.photoUnavailable());
+      await sendRecordedReply.sendMessage(chatId, dogPresenter.photoUnavailable());
       return;
     }
 
     try {
-      await telegramApiClient.sendPhoto(chatId, photoUrl);
+      await sendRecordedReply.sendPhoto(chatId, photoUrl);
     } catch {
-      await telegramApiClient.sendMessage(chatId, dogPresenter.photoSendFailed());
+      await sendRecordedReply.sendMessage(chatId, dogPresenter.photoSendFailed());
     }
   },
 };

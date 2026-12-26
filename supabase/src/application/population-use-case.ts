@@ -1,7 +1,7 @@
-import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
 import { UNKNOWN_COUNTRY, worldBankApiClient } from '../adapters/world-bank-api-client.ts';
 import { type CountryPopulation, populationPresenter } from '../presentation/population-presenter.ts';
 import { countryCodeDirectory } from './country-code-directory.ts';
+import { sendRecordedReply } from './send-recorded-reply.ts';
 
 type PopulationInput = { chatId: number } & (
   | { name: string; codes?: never; year?: never }
@@ -11,7 +11,7 @@ type PopulationInput = { chatId: number } & (
 export const populationUseCase = {
   async execute({ chatId, name, codes, year }: PopulationInput) {
     const text = name ? countryCodeHint(name) : await getPopulationReply(codes!, year);
-    await telegramApiClient.sendMessage(chatId, text);
+    await sendRecordedReply.sendMessage(chatId, text);
   },
 };
 

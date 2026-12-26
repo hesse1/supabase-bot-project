@@ -1,11 +1,11 @@
 import { geocodingApiClient } from '../adapters/geocoding-api-client.ts';
-import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
 import { timePresenter } from '../presentation/time-presenter.ts';
+import { sendRecordedReply } from './send-recorded-reply.ts';
 
 export const timeUseCase = {
   async execute({ chatId, city }: { chatId: number; city: string }) {
     if (!city) {
-      await telegramApiClient.sendMessage(chatId, timePresenter.cityMissing());
+      await sendRecordedReply.sendMessage(chatId, timePresenter.cityMissing());
       return;
     }
 
@@ -20,6 +20,6 @@ export const timeUseCase = {
       text = timePresenter.timeUnavailable();
     }
 
-    await telegramApiClient.sendMessage(chatId, text);
+    await sendRecordedReply.sendMessage(chatId, text);
   },
 };

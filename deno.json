@@ -39,6 +39,7 @@
     "dev:fn:debug": {
       "description": "Same as dev:fn plus a V8 debugger on port 8083: attach WebStorm/VS Code/Chrome and set breakpoints",
       "command": "supabase functions serve --inspect-mode run"
-    }
+    },
+    "check": "deno check supabase/functions/*/index.ts supabase/src/adapters/message-log-repository.ts"
   }
 }

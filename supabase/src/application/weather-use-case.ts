@@ -1,11 +1,11 @@
-import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
 import { CITY_NOT_FOUND, weatherApiClient } from '../adapters/weather-api-client.ts';
 import { weatherPresenter } from '../presentation/weather-presenter.ts';
+import { sendRecordedReply } from './send-recorded-reply.ts';
 
 export const weatherUseCase = {
   async execute({ chatId, city }: { chatId: number; city: string }) {
     if (!city) {
-      await telegramApiClient.sendMessage(chatId, weatherPresenter.cityMissing());
+      await sendRecordedReply.sendMessage(chatId, weatherPresenter.cityMissing());
       return;
     }
 
@@ -16,10 +16,10 @@ export const weatherUseCase = {
       const reply = (error as { code?: unknown }).code === CITY_NOT_FOUND
         ? weatherPresenter.cityNotFound(city)
         : weatherPresenter.weatherUnavailable();
-      await telegramApiClient.sendMessage(chatId, reply);
+      await sendRecordedReply.sendMessage(chatId, reply);
       return;
     }
 
-    await telegramApiClient.sendMessage(chatId, weatherPresenter.weather(weather));
+    await sendRecordedReply.sendMessage(chatId, weatherPresenter.weather(weather));
   },
 };

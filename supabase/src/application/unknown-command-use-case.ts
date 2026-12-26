@@ -1,8 +1,8 @@
-import { telegramApiClient } from '../adapters/telegram-bot-client.ts';
 import { unknownCommandPresenter } from '../presentation/unknown-command-presenter.ts';
+import { sendRecordedReply } from './send-recorded-reply.ts';
 
 export const unknownCommandUseCase = {
   async execute({ chatId }: { chatId: number }) {
-    await telegramApiClient.sendMessage(chatId, unknownCommandPresenter.availableCommands());
+    await sendRecordedReply.sendMessage(chatId, unknownCommandPresenter.availableCommands());
   },
 };

@@ -3,6 +3,11 @@ import { fetchWithTimeout } from './fetch-with-timeout.ts';
 
 const baseUrl = `https://api.telegram.org/bot${config.telegramToken}`;
 
+export type SentTelegramMessage = {
+  message_id: number;
+  date: number;
+};
+
 async function request<Result = unknown>(method: string, body: Record<string, string | number>): Promise<Result> {
   const response = await fetchWithTimeout(`${baseUrl}/${method}`, {
     method: 'POST',
@@ -28,11 +33,11 @@ export const telegramApiClient = {
   },
 
   sendMessage(chatId: number, text: string) {
-    return request('sendMessage', { chat_id: chatId, text });
+    return request<SentTelegramMessage>('sendMessage', { chat_id: chatId, text });
   },
 
   sendPhoto(chatId: number, photoUrl: string) {
-    return request('sendPhoto', { chat_id: chatId, photo: photoUrl });
+    return request<SentTelegramMessage>('sendPhoto', { chat_id: chatId, photo: photoUrl });
   },
 
   setWebhook(webhookUrl: string) {

@@ -11,6 +11,12 @@ verify_jwt = false
 [functions.health]
 verify_jwt = false
 
+[functions.get-dialogs]
+verify_jwt = false
+
+[functions.get-messages]
+verify_jwt = false
+
 [api]
 enabled = true
 port = 54321

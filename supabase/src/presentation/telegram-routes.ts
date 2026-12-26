@@ -2,6 +2,7 @@ import { type ConvertCurrencyArgs, convertCurrencyUseCase } from '../application
 import { dogUseCase } from '../application/dog-use-case.ts';
 import { jokeUseCase } from '../application/joke-use-case.ts';
 import { populationUseCase } from '../application/population-use-case.ts';
+import type { ConversationMessage } from '../application/record-conversation-use-case.ts';
 import { startMessageUseCase } from '../application/start-message-use-case.ts';
 import { timeUseCase } from '../application/time-use-case.ts';
 import { unknownCommandUseCase } from '../application/unknown-command-use-case.ts';
@@ -10,8 +11,14 @@ import { weatherUseCase } from '../application/weather-use-case.ts';
 export type TelegramUpdate = {
   message?: {
     chat?: { id?: unknown };
+    message_id?: unknown;
+    date?: unknown;
     text?: unknown;
-    from?: { first_name?: unknown };
+    from?: {
+      first_name?: unknown;
+      last_name?: unknown;
+      username?: unknown;
+    };
   };
 };
 
@@ -21,6 +28,7 @@ type ParsedTelegramUpdate = {
   command: string;
   args: string[];
   addressedUsername?: string;
+  incomingMessage?: Omit<ConversationMessage, 'chatId' | 'role'>;
 };
 
 export function parseTelegramUpdate(update: TelegramUpdate | null): ParsedTelegramUpdate | undefined {
@@ -31,16 +39,32 @@ export function parseTelegramUpdate(update: TelegramUpdate | null): ParsedTelegr
     return;
   }
 
-  const text = typeof message.text === 'string' ? message.text.trim() : '';
+  const { message_id: messageId, date, text: originalText, from } = message;
+  const incomingMessage =
+    typeof originalText === 'string' &&
+      typeof messageId === 'number' && Number.isSafeInteger(messageId) &&
+      typeof date === 'number' && Number.isSafeInteger(date)
+      ? {
+        telegramMessageId: messageId,
+        sentAtSeconds: date,
+        text: originalText,
+        firstName: typeof from?.first_name === 'string' ? from.first_name : 'Неизвестный отправитель',
+        lastName: typeof from?.last_name === 'string' ? from.last_name : undefined,
+        username: typeof from?.username === 'string' ? from.username : undefined,
+      }
+      : undefined;
+
+  const text = typeof originalText === 'string' ? originalText.trim() : '';
   const [firstWord, ...args] = text.split(/\s+/);
   const commandWord = firstWord.toLowerCase();
   const addressedCommand = /^(\/[a-z0-9_]+)@([a-z0-9_]+)$/.exec(commandWord);
   return {
     chatId,
-    firstName: message.from?.first_name,
+    firstName: from?.first_name,
     command: addressedCommand?.[1] ?? commandWord,
     args,
     addressedUsername: addressedCommand?.[2],
+    incomingMessage,
   };
 }
 
