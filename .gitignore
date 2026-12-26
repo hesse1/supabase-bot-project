@@ -10,3 +10,4 @@ coverage/
 .vscode
 .temp
 /supabase/.branches/
+data/

@@ -58,6 +58,8 @@
 | Запросить население страны за год, для которого Всемирный банк не вернул значение | Сообщение об отсутствии данных с годом и кодом страны |
 | Отправить `/population CN 2023` при недоступном World Bank Indicators API | «Не удалось получить данные о населении. Попробуйте позже» |
 
+В week4 для каждого сценария `/time` и `/population` также проверьте историю выбранного диалога. В ней должны появиться исходный текст команды с ролью `user` и фактически отправленный ответ с ролью `assistant`. Это касается и ответов с подсказкой или сообщением о сбое внешнего сервиса.
+
 Чтобы проверить сбои, на локальном экземпляре поочерёдно замените домен внешнего API в соответствующем адаптере на `example.invalid` и запустите функции через `deno task dev:fn`. После каждого сбоя отправьте `/start`, чтобы проверить, что бот продолжает отвечать, и восстановите исходный адрес перед проверкой следующего сервиса. [Open-Meteo Geocoding](supabase/src/adapters/geocoding-api-client.ts) · [JokeAPI](supabase/src/adapters/joke-api-client.ts) · [Dog CEO API](supabase/src/adapters/dog-api-client.ts) · [World Bank Indicators API](supabase/src/adapters/world-bank-api-client.ts)
 
 ## Спецификации и сценарии
@@ -68,6 +70,11 @@
 - `/dog` — [спецификация](docs/specs/04-dog.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-get-dog-photo.puml).
 - `/time` — [спецификация](docs/specs/05-time.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-check-local-time.puml).
 - `/population` — [спецификация](docs/specs/06-population.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-population.puml).
+
+## Документы week4
+
+- [ТЗ журнала переписки](docs/specs/05-message-log.md) и [ТЗ истории в админке](docs/specs/06-admin-chat-history.md).
+- [Контракт API админки](docs/api/admin-api.md).
 
 ## Диаграммы C4
 
