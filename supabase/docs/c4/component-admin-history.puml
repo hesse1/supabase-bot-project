@@ -1,0 +1,33 @@
+@startuml Component_AdminHistory
+!include <C4/C4_Component>
+
+title Компоненты API истории переписки
+
+Container(adminWeb, "Веб-админка", "Статическое веб-приложение", "Показывает диалоги и страницы сообщений")
+Container(dataApi, "Supabase Data API", "PostgREST", "Даёт серверной роли доступ к журналу")
+
+Container_Boundary(dialogs, "get-dialogs") {
+  Component(dialogsHandler, "supabase/functions/get-dialogs/index.ts", "TypeScript", "Обрабатывает GET и OPTIONS без авторизации по учебному контракту, возвращает JSON с CORS")
+}
+
+Container_Boundary(messages, "get-messages") {
+  Component(messagesHandler, "supabase/functions/get-messages/index.ts", "TypeScript", "Обрабатывает GET и OPTIONS без авторизации по учебному контракту, разбирает chatId и page, возвращает JSON с CORS")
+}
+
+Boundary(application, "supabase/src/application/ — общий код функций") {
+  Component(openChatHistory, "openChatHistoryUseCase", "TypeScript", "Возвращает сводку диалогов от свежих к старым")
+  Component(browseMessagePages, "browseMessagePagesUseCase", "TypeScript", "Проверяет параметры, возвращает сообщения от старых к новым и данные о страницах")
+}
+
+Boundary(adapters, "supabase/src/adapters/ — общий код функций") {
+  Component(repository, "messageLogRepository", "TypeScript", "Читает представление диалогов или до 5 сообщений и точное количество записей выборки")
+}
+
+Rel(adminWeb, dialogsHandler, "Запрашивает список диалогов", "GET /get-dialogs")
+Rel(adminWeb, messagesHandler, "Запрашивает страницу общей ленты или выбранного диалога", "GET /get-messages")
+Rel(dialogsHandler, openChatHistory, "Запрашивает сводку диалогов")
+Rel(messagesHandler, browseMessagePages, "Передаёт разобранные параметры")
+Rel(openChatHistory, repository, "Читает последние сообщения диалогов")
+Rel(browseMessagePages, repository, "Читает страницу и количество сообщений по тому же фильтру")
+Rel(repository, dataApi, "Выполняет запрос чтения", "HTTP API, серверная роль")
+@enduml

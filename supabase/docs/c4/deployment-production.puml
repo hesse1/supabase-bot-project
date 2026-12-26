@@ -13,12 +13,22 @@ System_Ext(dogImages, "Хост изображений Dog CEO", "Файлы ф�
 System_Ext(worldBank, "World Bank Indicators API", "Численность населения стран по годам")
 System_Ext(geocoding, "Open-Meteo Geocoding API", "Поиск городов и часовых поясов")
 
+Person(owner, "Владелец бота", "Просматривает диалоги и сообщения")
+
+Deployment_Node(render, "Render", "Static Site") {
+  Container(adminWeb, "Веб-админка", "Статическое веб-приложение", "Показывает список диалогов и сообщения по 5 на страницу")
+}
+
 Deployment_Node(supabase, "Облачный проект Supabase", "Production") {
+  Container(dataApi, "Supabase Data API", "PostgREST", "Даёт серверной роли доступ к журналу")
+  ContainerDb(messageLog, "Журнал переписки", "Supabase Postgres", "Сообщения Telegram и представление последних сообщений диалогов")
   Deployment_Node(gateway, "Шлюз Supabase", "HTTPS API Gateway")
   Deployment_Node(edgeRuntime, "Supabase Edge Runtime", "Deno") {
     Container(telegramWebhook, "telegram-webhook", "Supabase Edge Function, Deno, TypeScript", "Проверяет секрет Telegram, обрабатывает обновление и отправляет ответ")
     Container(setWebhook, "set-webhook", "Supabase Edge Function, Deno, TypeScript", "Регистрирует адрес вебхука и секрет в Telegram")
     Container(health, "health", "Supabase Edge Function, Deno, TypeScript", "Возвращает HTTP 200 и JSON со статусом")
+    Container(getDialogs, "get-dialogs", "Supabase Edge Function, Deno, TypeScript", "Читает список диалогов и превью последних сообщений")
+    Container(getMessages, "get-messages", "Supabase Edge Function, Deno, TypeScript", "Читает страницу общей ленты или выбранного диалога")
   }
 }
 
@@ -36,4 +46,12 @@ Rel(telegramWebhook, jokeApi, "Запрашивает случайную шут�
 Rel(telegramWebhook, worldBank, "Запрашивает население одной или двух стран за выбранный год", "HTTPS/JSON")
 Rel(telegramWebhook, dogApi, "Запрашивает URL случайного фото", "HTTPS/JSON")
 Rel(telegram, dogImages, "Загружает фото по URL", "HTTPS GET")
+Rel(owner, adminWeb, "Открывает админку в браузере", "HTTPS")
+Rel(adminWeb, gateway, "Браузер запрашивает историю напрямую", "HTTPS <project-ref>.supabase.co/functions/v1")
+Rel(gateway, getDialogs, "Передаёт запрос списка диалогов", "GET /get-dialogs")
+Rel(gateway, getMessages, "Передаёт запрос страницы сообщений", "GET /get-messages")
+Rel(telegramWebhook, dataApi, "Записывает входящий текст и отправленные ответы", "HTTP API, серверная роль")
+Rel(getDialogs, dataApi, "Читает представление последних сообщений", "HTTP API, серверная роль")
+Rel(getMessages, dataApi, "Читает до 5 сообщений и общее количество", "HTTP API, серверная роль")
+Rel(dataApi, messageLog, "Записывает и читает журнал", "SQL")
 @enduml

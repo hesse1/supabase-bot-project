@@ -3,6 +3,8 @@
 
 title Компоненты telegram-webhook
 
+Container(dataApi, "Supabase Data API", "PostgREST", "Даёт серверной роли доступ к журналу")
+
 System_Ext(telegram, "Telegram Bot API", "Передаёт обновления и доставляет ответы")
 System_Ext(frankfurter, "Frankfurter", "Курсы валют")
 System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода")
@@ -19,10 +21,13 @@ Container_Boundary(telegramWebhook, "telegram-webhook") {
     Component(presenters, "Презентеры сценариев", "TypeScript", "Форматируют ответы")
   }
   Boundary(application, "supabase/src/application/") {
+    Component(recordConversation, "recordConversationUseCase", "TypeScript", "Записывает входящий текст до ответа и ответ после подтверждения Telegram. Ошибку записи пишет в лог")
+    Component(sendRecordedReply, "sendRecordedReply", "TypeScript", "Отправляет текст или фото и передаёт дату и идентификатор успешного ответа в журнал")
     Component(useCases, "Пользовательские сценарии", "TypeScript", "Обрабатывают /start, /convert, /weather, /joke, /dog, /time, /population и нераспознанные сообщения")
   }
   Boundary(adapters, "supabase/src/adapters/") {
     Component(telegram_client, "telegramApiClient", "TypeScript", "Запрашивает имя бота и отправляет сообщения и фото")
+    Component(messageLogRepository, "messageLogRepository", "TypeScript", "Записывает сообщения с временем Telegram. Повтор той же пары chat ID и message ID пропускает")
     Component(dataClients, "Клиенты внешних сервисов", "TypeScript", "Получают курсы, погоду, шутки, фото, часовые пояса и население")
   }
 }
@@ -31,9 +36,14 @@ Rel(telegram, handler, "Передаёт обновление с секрето�
 Rel(handler, config, "Читает ожидаемый секрет вебхука")
 Rel(handler, routes, "Разбирает обновление и запускает маршрутизацию, при необходимости передаёт имя бота")
 Rel(handler, telegram_client, "Получает имя бота для команд с @имя_бота")
+Rel(handler, recordConversation, "Передаёт входящее текстовое сообщение до запуска маршрута")
 Rel(routes, useCases, "Выбирает сценарий и передаёт аргументы")
 Rel(useCases, presenters, "Передают результат для форматирования")
-Rel(useCases, telegram_client, "Передают текст или URL фото для отправки")
+Rel(useCases, sendRecordedReply, "Передают текст или URL фото для отправки")
+Rel(sendRecordedReply, telegram_client, "Отправляет ответ и получает подтверждение")
+Rel(sendRecordedReply, recordConversation, "Передаёт успешно отправленный ответ")
+Rel(recordConversation, messageLogRepository, "Передаёт текст или [фото] <адрес картинки>")
+Rel(messageLogRepository, dataApi, "Записывает сообщение", "HTTP API, серверная роль")
 Rel(useCases, dataClients, "Запрашивают данные по аргументам команды")
 Rel(telegram_client, config, "Читает токен Telegram")
 Rel(dataClients, config, "Клиент погоды читает ключ WeatherAPI")

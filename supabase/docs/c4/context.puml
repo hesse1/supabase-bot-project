@@ -1,12 +1,13 @@
 @startuml Context_TelegramBot
 !include <C4/C4_Context>
 
-title Контекст Telegram-бота
+title Контекст Telegram-бота и админки
 
 LAYOUT_WITH_LEGEND()
 
 Person(user, "Пользователь Telegram", "Отправляет команды и получает ответы в чате")
-System(bot, "Telegram bot", "Отвечает на /start, /weather, /time, /convert, /joke, /dog, /population и нераспознанные сообщения")
+Person(owner, "Владелец бота", "Просматривает диалоги и сообщения")
+System(bot, "Telegram-бот и админка", "Отвечает на /start, /weather, /time, /convert, /joke, /dog, /population и нераспознанные сообщения, ведёт журнал и показывает историю")
 System_Ext(telegram, "Telegram Bot API", "Передаёт Update и отправляет сообщения")
 System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода")
 System_Ext(frankfurter, "Frankfurter", "Курсы валют")
@@ -26,4 +27,5 @@ Rel(bot, jokeApi, "Запрашивает случайную шутку в бе�
 Rel(bot, worldBank, "Запрашивает население одной или двух стран за выбранный год", "HTTPS/JSON")
 Rel(bot, dogApi, "Запрашивает URL случайного фото", "HTTPS/JSON")
 Rel(telegram, dogImages, "Загружает фото по URL", "HTTPS GET")
+Rel(owner, bot, "Открывает список диалогов и листает переписку", "Браузер, HTTPS")
 @enduml
