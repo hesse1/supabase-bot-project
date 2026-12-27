@@ -8,11 +8,13 @@ System_Ext(telegram, "Telegram Bot API", "Регистрирует адрес д
 Container_Boundary(setWebhook, "set-webhook") {
   Component(handler, "HTTP-обработчик", "TypeScript", "Строит публичный URL telegram-webhook и инициирует регистрацию")
   Component(config, "config", "TypeScript", "Читает и проверяет переменные окружения")
+  Component(registerWebhook, "setWebhookUseCase", "TypeScript", "Регистрирует адрес вебхука через Telegram-адаптер")
   Component(telegram_client, "telegramApiClient", "TypeScript", "Передаёт адрес и секрет в Telegram")
 }
 
 Rel(handler, config, "Читает PUBLIC_URL")
-Rel(handler, telegram_client, "Передаёт URL вебхука")
+Rel(handler, registerWebhook, "Передаёт URL вебхука")
+Rel(registerWebhook, telegram_client, "Вызывает регистрацию URL вебхука")
 Rel(telegram_client, config, "Читает токен бота и секрет вебхука")
 Rel(telegram_client, telegram, "Регистрирует адрес и секрет", "HTTPS POST setWebhook")
 @enduml

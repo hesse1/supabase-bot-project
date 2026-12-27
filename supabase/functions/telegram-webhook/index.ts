@@ -1,23 +1,11 @@
-import { telegramApiClient } from "../../src/adapters/telegram-bot-client.ts";
 import { recordConversationUseCase } from "../../src/application/record-conversation-use-case.ts";
+import { resolveBotUsernameUseCase } from "../../src/application/resolve-bot-username-use-case.ts";
 import { config } from "../../src/config.ts";
 import {
   parseTelegramUpdate,
   routeTelegramUpdate,
   type TelegramUpdate,
 } from "../../src/presentation/telegram-routes.ts";
-
-let botUsernamePromise: Promise<string> | undefined;
-
-function getBotUsername() {
-  botUsernamePromise ??= telegramApiClient.getUsername()
-    .then((username) => username.toLowerCase())
-    .catch((error) => {
-      botUsernamePromise = undefined;
-      throw error;
-    });
-  return botUsernamePromise;
-}
 
 export default {
   async fetch(request: Request): Promise<Response> {
@@ -44,9 +32,9 @@ export default {
           });
         }
 
-        const botUsername = parsed.addressedUsername
-          ? await getBotUsername()
-          : undefined;
+        const botUsername = await resolveBotUsernameUseCase.execute({
+          addressedUsername: parsed.addressedUsername,
+        });
         await routeTelegramUpdate(parsed, botUsername);
       }
     } catch {

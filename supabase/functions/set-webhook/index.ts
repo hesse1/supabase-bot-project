@@ -1,4 +1,4 @@
-import { telegramApiClient } from "../../src/adapters/telegram-bot-client.ts";
+import { setWebhookUseCase } from "../../src/application/set-webhook-use-case.ts";
 import { config } from "../../src/config.ts";
 
 export default {
@@ -12,7 +12,7 @@ export default {
         "/functions/v1/telegram-webhook",
         config.publicUrl,
       );
-      await telegramApiClient.setWebhook(webhookUrl.href);
+      await setWebhookUseCase.execute({ webhookUrl: webhookUrl.href });
       return Response.json({ ok: true });
     } catch {
       return Response.json({ message: "Failed to register webhook" }, {
