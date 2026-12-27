@@ -10,7 +10,7 @@ answers:
   - как бот показывает численность населения и разницу между странами
   - что бот отвечает при ошибке ввода, отсутствии данных или сбое внешнего API
   - откуда бот получает данные и по каким критериям проверяется команда /population
-related: [01-currency-exchange.md, 05-time.md]
+related: [01-currency-exchange.md, 07-time.md]
 source_files:
   - ../../supabase/src/presentation/telegram-routes.ts
   - ../../supabase/src/presentation/start-message-presenter.ts

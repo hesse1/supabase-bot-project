@@ -81,8 +81,8 @@
 - `/weather` — [спецификация](docs/specs/02-weather.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-check-weather.puml).
 - `/joke` — [спецификация](docs/specs/03-joke.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-get-joke.puml).
 - `/dog` — [спецификация](docs/specs/04-dog.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-get-dog-photo.puml).
-- `/time` — [спецификация](docs/specs/05-time.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-check-local-time.puml).
-- `/population` — [спецификация](docs/specs/06-population.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-population.puml).
+- `/time` — [спецификация](docs/specs/07-time.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-check-local-time.puml).
+- `/population` — [спецификация](docs/specs/08-population.md) и [диаграмма сценария](supabase/docs/use-cases/user/uc-population.puml).
 
 ## Документы week4
 
