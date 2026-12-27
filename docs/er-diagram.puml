@@ -1,0 +1,78 @@
+@startuml ER_Message_Log
+title ER-диаграмма журнала переписки
+
+skinparam linetype ortho
+skinparam classFontSize 12
+
+entity "public.message_log" as message_log #F3E5F5 {
+  * **id** : bigint <<PK, IDENTITY ALWAYS>>
+  --
+  * chat_id : bigint
+  * telegram_message_id : bigint
+  * role : text
+  * text : text
+  * sent_at : timestamptz
+  author_first_name : text
+  author_last_name : text
+  author_username : text
+}
+
+note right of message_log
+  **Журнал переписки с ботом.**
+  Входящий текст сохраняется до ответа.
+  Ответ сохраняется после отправки.
+  Фото от /dog хранится как [фото] URL.
+
+  **chat_id** группирует сообщения.
+  **sent_at** — время отправки в Telegram.
+  **id** разрешает совпадения времени.
+
+  **message_log_chat_message_key**
+  UNIQUE (chat_id, telegram_message_id)
+  защищает от повторной записи.
+
+  **message_log_role_check**
+  CHECK: role IN ('user', 'assistant').
+
+  **message_log_user_name_check**
+  CHECK: role <> 'user' OR
+  author_first_name IS NOT NULL.
+  Фамилия и username необязательны.
+
+  **service_role** читает и пишет строки
+  через SELECT и INSERT.
+end note
+
+entity "public.message_log_dialogs" as message_log_dialogs <<VIEW>> #E3F2FD {
+  chat_id : bigint
+  id : bigint
+  role : text
+  text : text
+  sent_at : timestamptz
+  author_first_name : text
+  author_last_name : text
+  author_username : text
+}
+
+note right of message_log_dialogs
+  **Сводка диалогов для get-dialogs.**
+  DISTINCT ON выбирает последнее
+  сообщение каждого чата по времени и ID.
+  Имя и username берутся из последней
+  записи с ролью user в том же чате.
+  Эти поля могут быть NULL,
+  если в журнале есть только ответы бота.
+
+  **service_role** читает её через SELECT.
+end note
+
+message_log_dialogs ..> message_log : читает журнал через SELECT
+
+legend right
+  | Цвет | Назначение |
+  |<#F3E5F5>| Журнал переписки |
+  |<#E3F2FD>| Сводка для админки |
+  Префикс * у поля таблицы обозначает NOT NULL.
+endlegend
+
+@enduml

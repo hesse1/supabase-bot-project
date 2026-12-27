@@ -33,10 +33,12 @@
 ## Деплой на Supabase
 
 1. Если репозиторий ещё не привязан к облачному проекту, выполните `supabase login` и `supabase link --project-ref <project-ref>`.
-2. Из корня репозитория выполните `supabase functions deploy`. CLI опубликует `telegram-webhook`, `set-webhook` и `health`.
-3. Проверьте публичный `GET https://<project-ref>.supabase.co/functions/v1/health`. Функция должна вернуть HTTP `200` и JSON `{"status":"ok"}`.
-4. Перед переключением бота задайте в **Edge Function Secrets** проекта Supabase `API_TELEGRAM_TOKEN` основного бота, `WEBHOOK_SECRET`, `WEATHER_API_KEY` и `PUBLIC_URL=https://<project-ref>.supabase.co`.
-5. Выполните `curl --fail-with-body -X POST "https://<project-ref>.supabase.co/functions/v1/set-webhook"`, подставив идентификатор проекта. Ожидаемый ответ — `{"ok":true}`. Затем отправьте `/start` основному боту.
+2. Из корня репозитория проверьте список миграций через `supabase db push --remote --dry-run`. Примените миграции командой `supabase db push --remote`.
+3. Выполните `supabase functions deploy`. CLI опубликует `telegram-webhook`, `set-webhook`, `health`, `get-dialogs` и `get-messages`.
+4. Проверьте публичный `GET https://<project-ref>.supabase.co/functions/v1/health`. Функция должна вернуть HTTP `200` и JSON `{"status":"ok"}`.
+5. Перед переключением бота задайте в **Edge Function Secrets** проекта Supabase `API_TELEGRAM_TOKEN` основного бота, `WEBHOOK_SECRET`, `WEATHER_API_KEY` и `PUBLIC_URL=https://<project-ref>.supabase.co`.
+6. Выполните `curl --fail-with-body -X POST "https://<project-ref>.supabase.co/functions/v1/set-webhook"`, подставив идентификатор проекта. Ожидаемый ответ — `{"ok":true}`. Затем отправьте `/start` основному боту.
+7. Проверьте `GET https://<project-ref>.supabase.co/functions/v1/get-dialogs` и `GET https://<project-ref>.supabase.co/functions/v1/get-messages?page=1`. Оба запроса должны вернуть HTTP `200`. В списке диалогов должен появиться тестовый чат, а на первой странице сообщений — `/start` и ответ бота. Формат ответов описан в [контракте API](docs/api/admin-api.md).
 
 ## Ручная проверка
 
