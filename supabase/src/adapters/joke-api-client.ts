@@ -1,12 +1,9 @@
+import type { Joke } from '../types/command-results.ts';
 import { fetchWithTimeout } from './fetch-with-timeout.ts';
 
 export const JOKE_NOT_FOUND = 'JOKE_NOT_FOUND';
 
 const JOKE_API_NO_MATCH = 106;
-
-export type Joke =
-  | { type: 'single'; joke: string; setup?: never; delivery?: never }
-  | { type: 'twopart'; joke?: never; setup: string; delivery: string };
 
 type JokeResponse = {
   error?: boolean;

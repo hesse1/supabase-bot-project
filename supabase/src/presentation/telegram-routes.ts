@@ -2,7 +2,7 @@ import { type ConvertCurrencyArgs, convertCurrencyUseCase } from '../application
 import { dogUseCase } from '../application/dog-use-case.ts';
 import { jokeUseCase } from '../application/joke-use-case.ts';
 import { populationUseCase } from '../application/population-use-case.ts';
-import type { ConversationMessage } from '../application/record-conversation-use-case.ts';
+import type { IncomingTelegramMessage } from '../application/process-telegram-update-use-case.ts';
 import { startMessageUseCase } from '../application/start-message-use-case.ts';
 import { timeUseCase } from '../application/time-use-case.ts';
 import { unknownCommandUseCase } from '../application/unknown-command-use-case.ts';
@@ -28,7 +28,7 @@ type ParsedTelegramUpdate = {
   command: string;
   args: string[];
   addressedUsername?: string;
-  incomingMessage?: Omit<ConversationMessage, 'chatId' | 'role'>;
+  incomingMessage: IncomingTelegramMessage;
 };
 
 export function parseTelegramUpdate(update: TelegramUpdate | null): ParsedTelegramUpdate | undefined {
@@ -40,19 +40,16 @@ export function parseTelegramUpdate(update: TelegramUpdate | null): ParsedTelegr
   }
 
   const { message_id: messageId, date, text: originalText, from } = message;
-  const incomingMessage =
-    typeof originalText === 'string' &&
-      typeof messageId === 'number' && Number.isSafeInteger(messageId) &&
-      typeof date === 'number' && Number.isSafeInteger(date)
-      ? {
-        telegramMessageId: messageId,
-        sentAtSeconds: date,
-        text: originalText,
-        firstName: typeof from?.first_name === 'string' ? from.first_name : 'Неизвестный отправитель',
-        lastName: typeof from?.last_name === 'string' ? from.last_name : undefined,
-        username: typeof from?.username === 'string' ? from.username : undefined,
-      }
-      : undefined;
+  const incomingMessage: IncomingTelegramMessage = {
+    telegramMessageId: typeof messageId === 'number' && Number.isSafeInteger(messageId)
+      ? messageId
+      : undefined,
+    sentAtSeconds: typeof date === 'number' && Number.isSafeInteger(date) ? date : undefined,
+    text: typeof originalText === 'string' ? originalText : undefined,
+    firstName: typeof from?.first_name === 'string' ? from.first_name : undefined,
+    lastName: typeof from?.last_name === 'string' ? from.last_name : undefined,
+    username: typeof from?.username === 'string' ? from.username : undefined,
+  };
 
   const text = typeof originalText === 'string' ? originalText.trim() : '';
   const [firstWord, ...args] = text.split(/\s+/);
@@ -68,47 +65,34 @@ export function parseTelegramUpdate(update: TelegramUpdate | null): ParsedTelegr
   };
 }
 
-export async function routeTelegramUpdate(
-  { chatId, firstName, command, args, addressedUsername }: ParsedTelegramUpdate,
-  botUsername?: string,
-) {
-  if (addressedUsername && addressedUsername !== botUsername) {
-    return;
-  }
-
+export function prepareTelegramCommand(
+  { chatId, firstName, command, args }: ParsedTelegramUpdate,
+): () => Promise<void> {
   switch (command) {
     case '/start':
-      await startMessageUseCase.execute({ chatId, firstName });
-      break;
+      return () => startMessageUseCase.execute({ chatId, firstName });
     case '/weather':
-      await weatherUseCase.execute({ chatId, city: args.join(' ') });
-      break;
+      return () => weatherUseCase.execute({ chatId, city: args.join(' ') });
     case '/time':
-      await timeUseCase.execute({ chatId, city: args.join(' ') });
-      break;
+      return () => timeUseCase.execute({ chatId, city: args.join(' ') });
     case '/convert':
-      await convertCurrencyUseCase.execute({ chatId, ...parseConvertArgs(args) });
-      break;
+      return () => convertCurrencyUseCase.execute({ chatId, ...parseConvertArgs(args) });
     case '/joke': {
       const [category, ...typeWords] = args;
       const type = typeWords.join(' ') || undefined;
-      await jokeUseCase.execute({ chatId, category, type });
-      break;
+      return () => jokeUseCase.execute({ chatId, category, type });
     }
     case '/dog':
-      await dogUseCase.execute({ chatId });
-      break;
+      return () => dogUseCase.execute({ chatId });
     case '/population': {
       const name = args.join(' ').normalize('NFC');
       if (/^\p{Script=Cyrillic}[\p{Script=Cyrillic}\p{Pd} .,'’()]*$/u.test(name)) {
-        await populationUseCase.execute({ chatId, name });
-      } else {
-        await populationUseCase.execute({ chatId, codes: args.slice(0, -1), year: args.at(-1) });
+        return () => populationUseCase.execute({ chatId, name });
       }
-      break;
+      return () => populationUseCase.execute({ chatId, codes: args.slice(0, -1), year: args.at(-1) });
     }
     default:
-      await unknownCommandUseCase.execute({ chatId });
+      return () => unknownCommandUseCase.execute({ chatId });
   }
 }
 

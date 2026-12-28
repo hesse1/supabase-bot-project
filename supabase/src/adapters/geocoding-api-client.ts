@@ -1,16 +1,10 @@
+import type { CityLocation } from '../types/command-results.ts';
 import { fetchWithTimeout } from './fetch-with-timeout.ts';
-
-export type CityLocation = {
-  name: string;
-  admin1?: string;
-  country?: string;
-  timezone?: string;
-};
 
 export const geocodingApiClient = {
   baseUrl: 'https://geocoding-api.open-meteo.com/v1',
 
-  async findCity(city: string) {
+  async findCity(city: string): Promise<CityLocation | null> {
     const url = new URL(`${this.baseUrl}/search`);
     url.searchParams.set('name', city);
     url.searchParams.set('count', '1');

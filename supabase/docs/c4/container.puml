@@ -18,7 +18,7 @@ System_Ext(geocoding, "Open-Meteo Geocoding API", "Поиск городов и 
 Person(owner, "Владелец бота", "Просматривает диалоги и сообщения")
 
 System_Boundary(bot, "Telegram-бот и админка") {
-  Container(adminWeb, "Веб-админка", "Статическое веб-приложение", "Показывает список диалогов и сообщения по 5 на страницу")
+  Container(adminWeb, "Веб-админка", "React, TypeScript, Vite", "Публикуется как Render Static Site. Показывает в браузере список диалогов и сообщения по 5 на страницу")
   Container(getDialogs, "get-dialogs", "Supabase Edge Function, Deno, TypeScript", "Читает список диалогов и превью последних сообщений")
   Container(getMessages, "get-messages", "Supabase Edge Function, Deno, TypeScript", "Читает страницу общей ленты или выбранного диалога")
   Container(dataApi, "Supabase Data API", "PostgREST", "Даёт серверной роли доступ к журналу")

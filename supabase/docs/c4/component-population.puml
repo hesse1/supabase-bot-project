@@ -9,12 +9,15 @@ System_Ext(provider, "World Bank Indicators API", "Предоставляет п
 Container_Boundary(telegramWebhook, "telegram-webhook") {
   Component(handler, "HTTP-обработчик", "TypeScript", "Проверяет секрет Telegram и читает JSON обновления")
   Boundary(presentation, "supabase/src/presentation/") {
-    Component(routes, "routeTelegramUpdate", "TypeScript", "Распознаёт /population и разбирает аргументы")
+    Component(routes, "telegram-routes.ts", "TypeScript", "Разбирает обновление и подготавливает вызов сценария")
     Component(presenter, "populationPresenter", "TypeScript", "Форматирует подсказки, ошибки, численность населения и результат сравнения")
   }
   Boundary(application, "supabase/src/application/") {
+    Component(process_update, "processTelegramUpdateUseCase", "TypeScript", "Передаёт входящий текст в журнал, проверяет адресата и запускает сценарий")
     Component(use_case, "populationUseCase", "TypeScript", "Ищет код по названию либо проверяет параметры запроса. Сопоставляет записи по коду и году, при необходимости сравнивает значения")
     Component(directory, "countryCodeDirectory", "TypeScript", "Сопоставляет русские названия стран с кодами ISO 3166-1 alpha-2")
+    Component(send_reply, "sendRecordedReply", "TypeScript", "Отправляет текст и передаёт подтверждённый ответ в журнал")
+    Component(record_conversation, "recordConversationUseCase", "TypeScript", "Передаёт сообщение адаптеру журнала и пишет ошибку записи в лог")
   }
   Boundary(adapters, "supabase/src/adapters/") {
     Component(telegram_client, "telegramApiClient", "TypeScript", "Отправляет текстовое сообщение")
@@ -23,12 +26,17 @@ Container_Boundary(telegramWebhook, "telegram-webhook") {
 }
 
 Rel(telegram, handler, "Передаёт обновление с секретом", "HTTPS POST /functions/v1/telegram-webhook")
-Rel(handler, routes, "Передаёт разобранное обновление")
-Rel(routes, use_case, "Передаёт chatId и разобранные аргументы команды")
+Rel(handler, routes, "Разбирает обновление и подготавливает вызов сценария")
+Rel(handler, process_update, "Передаёт разобранное сообщение и подготовленный вызов")
+Rel(routes, use_case, "Подготавливает вызов с chatId и аргументами команды")
+Rel(process_update, record_conversation, "Передаёт входящий текст до выполнения команды")
+Rel(process_update, use_case, "Запускает подготовленный сценарий")
 Rel(use_case, directory, "Ищет код по русскому названию без сетевого запроса")
 Rel(use_case, data_client, "Передаёт один или два проверенных кода страны и год")
 Rel(data_client, provider, "Запрашивает SP.POP.TOTL для одной или двух стран за выбранный год одним запросом", "HTTPS GET / JSON")
 Rel(use_case, presenter, "Передаёт результат поиска, данные о населении или ошибку для форматирования")
-Rel(use_case, telegram_client, "Передаёт chatId и текст ответа")
+Rel(use_case, send_reply, "Передаёт chatId и текст ответа")
+Rel(send_reply, telegram_client, "Отправляет ответ и получает подтверждение")
+Rel(send_reply, record_conversation, "Передаёт текст и данные успешно отправленного ответа")
 Rel(telegram_client, telegram, "Отправляет сообщение", "HTTPS POST sendMessage")
 @enduml

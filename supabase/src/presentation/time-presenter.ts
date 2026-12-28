@@ -1,4 +1,4 @@
-import type { CityLocation } from '../adapters/geocoding-api-client.ts';
+import type { CityLocation } from '../types/command-results.ts';
 
 export const timePresenter = {
   localTime({ name, admin1, country, timezone }: CityLocation, date: Date) {

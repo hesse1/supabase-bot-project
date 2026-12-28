@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import type { Database, TablesInsert, Tables } from '../../functions/database.types.ts';
 
+const messageLogWriteTimeoutMs = 2_000;
 
 function createMessageLogClient() {
   const url = Deno.env.get('SUPABASE_URL');
@@ -19,13 +20,19 @@ function createMessageLogClient() {
 export const messageLogRepository = {
   async save(message: TablesInsert<'message_log'>): Promise<void> {
     const client = createMessageLogClient();
-
-    const { error } = await client.from('message_log').upsert(message, {
-      onConflict: 'chat_id,telegram_message_id',
-      ignoreDuplicates: true,
-    });
+    const signal = AbortSignal.timeout(messageLogWriteTimeoutMs);
+    const { error } = await client
+      .from('message_log')
+      .upsert(message, {
+        onConflict: 'chat_id,telegram_message_id',
+        ignoreDuplicates: true,
+      })
+      .abortSignal(signal);
 
     if (error) {
+      if (signal.aborted) {
+        throw new Error(`message_log write timed out after ${messageLogWriteTimeoutMs} ms`);
+      }
       throw new Error(`Failed to save message_log record (${error.code})`);
     }
   },

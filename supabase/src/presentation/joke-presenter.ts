@@ -1,4 +1,4 @@
-import type { Joke } from '../adapters/joke-api-client.ts';
+import type { Joke } from '../types/command-results.ts';
 
 const FORMAT_HINT = [
   'Формат: /joke [категория] [punchline]',

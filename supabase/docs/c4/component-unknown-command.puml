@@ -8,11 +8,14 @@ System_Ext(telegram, "Telegram Bot API", "Передаёт обновления 
 Container_Boundary(telegramWebhook, "telegram-webhook") {
   Component(handler, "HTTP-обработчик", "TypeScript", "Проверяет секрет Telegram и читает JSON обновления")
   Boundary(presentation, "supabase/src/presentation/") {
-    Component(routes, "routeTelegramUpdate", "TypeScript", "Разбирает сообщение и вызывает сценарий")
+    Component(routes, "telegram-routes.ts", "TypeScript", "Разбирает обновление и подготавливает вызов сценария")
     Component(presenter, "unknownCommandPresenter", "TypeScript", "Форматирует список доступных команд")
   }
   Boundary(application, "supabase/src/application/") {
+    Component(process_update, "processTelegramUpdateUseCase", "TypeScript", "Передаёт входящий текст в журнал, проверяет адресата и запускает сценарий")
     Component(use_case, "unknownCommandUseCase", "TypeScript", "Отправляет список доступных команд")
+    Component(send_reply, "sendRecordedReply", "TypeScript", "Отправляет текст и передаёт подтверждённый ответ в журнал")
+    Component(record_conversation, "recordConversationUseCase", "TypeScript", "Передаёт сообщение адаптеру журнала и пишет ошибку записи в лог")
   }
   Boundary(adapters, "supabase/src/adapters/") {
     Component(telegram_client, "telegramApiClient", "TypeScript", "Отправляет текстовое сообщение")
@@ -20,9 +23,14 @@ Container_Boundary(telegramWebhook, "telegram-webhook") {
 }
 
 Rel(telegram, handler, "Передаёт обновление с секретом", "HTTPS POST /functions/v1/telegram-webhook")
-Rel(handler, routes, "Передаёт разобранное обновление")
-Rel(routes, use_case, "Передаёт chatId")
+Rel(handler, routes, "Разбирает обновление и подготавливает вызов сценария")
+Rel(handler, process_update, "Передаёт разобранное сообщение и подготовленный вызов")
+Rel(routes, use_case, "Подготавливает вызов с chatId")
+Rel(process_update, record_conversation, "Передаёт входящий текст до выполнения команды")
+Rel(process_update, use_case, "Запускает подготовленный сценарий")
 Rel(use_case, presenter, "Получает текст ответа")
-Rel(use_case, telegram_client, "Передаёт chatId и текст ответа")
+Rel(use_case, send_reply, "Передаёт chatId и текст ответа")
+Rel(send_reply, telegram_client, "Отправляет ответ и получает подтверждение")
+Rel(send_reply, record_conversation, "Передаёт текст и данные успешно отправленного ответа")
 Rel(telegram_client, telegram, "Отправляет сообщение", "HTTPS POST sendMessage")
 @enduml

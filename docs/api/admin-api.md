@@ -146,7 +146,14 @@ last_reviewed: 2026-12-26
 
 Учебный API открыт без авторизации. У функций `get-dialogs` и `get-messages` установлен `verify_jwt = false`. Браузер обращается к ним без ключей, токенов и cookie. Серверный ключ Supabase используется только в Edge Functions. Таблица журнала и представление доступны через Data API только серверной роли.
 
-Все ответы функций, включая ошибки, выставляют `Access-Control-Allow-Origin: *`. Обе функции отвечают на `OPTIONS` до проверки параметров и обращения к БД. Ответ `204 No Content` содержит пустое тело и заголовки `Access-Control-Allow-Methods: GET, OPTIONS` и `Access-Control-Allow-Headers: Accept`.
+Все ответы функций, включая ошибки, выставляют `Access-Control-Allow-Origin: *`. Обе функции обрабатывают `OPTIONS` до проверки параметров и обращения к БД.
+
+| Куда отправлен CORS preflight для `GET` с заголовком `Accept` | HTTP-статус | Кто отвечает |
+|---|---|---|
+| Локальный Supabase через `127.0.0.1:54321` | `200 OK` | Kong |
+| Облачный Supabase или прямой вызов обработчика | `204 No Content` | Edge Function |
+
+В обоих случаях тело пустое, `Access-Control-Allow-Origin` равен `*`, а `Access-Control-Allow-Methods` и `Access-Control-Allow-Headers` разрешают `GET` и `Accept`. Обработчик выставляет `Access-Control-Allow-Methods: GET, OPTIONS` и `Access-Control-Allow-Headers: Accept`. Локальный Kong формирует собственный список методов. Оба статуса допустимы для preflight по [стандарту Fetch](https://fetch.spec.whatwg.org/#cors-protocol).
 
 ## Совместимость
 

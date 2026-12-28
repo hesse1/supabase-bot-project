@@ -1,6 +1,4 @@
-import type { weatherApiClient } from '../adapters/weather-api-client.ts';
-
-type Weather = Awaited<ReturnType<typeof weatherApiClient.getCurrent>>;
+import type { Weather } from '../types/command-results.ts';
 
 const MAX_CITY_LABEL_LENGTH = 256;
 

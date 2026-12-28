@@ -1,9 +1,8 @@
-import { recordConversationUseCase } from "../../src/application/record-conversation-use-case.ts";
-import { resolveBotUsernameUseCase } from "../../src/application/resolve-bot-username-use-case.ts";
+import { processTelegramUpdateUseCase } from "../../src/application/process-telegram-update-use-case.ts";
 import { config } from "../../src/config.ts";
 import {
   parseTelegramUpdate,
-  routeTelegramUpdate,
+  prepareTelegramCommand,
   type TelegramUpdate,
 } from "../../src/presentation/telegram-routes.ts";
 
@@ -24,18 +23,12 @@ export default {
     try {
       const parsed = parseTelegramUpdate(update);
       if (parsed) {
-        if (parsed.incomingMessage) {
-          await recordConversationUseCase.execute({
-            ...parsed.incomingMessage,
-            chatId: parsed.chatId,
-            role: "user",
-          });
-        }
-
-        const botUsername = await resolveBotUsernameUseCase.execute({
+        await processTelegramUpdateUseCase.execute({
+          chatId: parsed.chatId,
+          incomingMessage: parsed.incomingMessage,
           addressedUsername: parsed.addressedUsername,
+          executeCommand: prepareTelegramCommand(parsed),
         });
-        await routeTelegramUpdate(parsed, botUsername);
       }
     } catch {
       console.error("Failed to handle Telegram update");

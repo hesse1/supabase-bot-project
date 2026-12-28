@@ -17,29 +17,32 @@ Container_Boundary(telegramWebhook, "telegram-webhook") {
   Component(handler, "HTTP-обработчик", "TypeScript", "Проверяет секрет Telegram, читает JSON и запускает обработку обновления")
   Component(config, "config", "TypeScript", "Читает и проверяет переменные окружения")
   Boundary(presentation, "supabase/src/presentation/") {
-    Component(routes, "telegram-routes.ts", "TypeScript", "Проверяет chatId, разбирает обновление и передаёт именованные аргументы сценарию")
+    Component(routes, "telegram-routes.ts", "TypeScript", "Разбирает обновление и подготавливает вызов сценария с именованными аргументами")
     Component(presenters, "Презентеры сценариев", "TypeScript", "Форматируют ответы")
   }
   Boundary(application, "supabase/src/application/") {
+    Component(processUpdate, "processTelegramUpdateUseCase", "TypeScript", "Передаёт входящий текст в журнал, проверяет адресата и запускает подготовленный сценарий")
     Component(resolveBotUsername, "resolveBotUsernameUseCase", "TypeScript", "Получает и кеширует имя бота для команд с @имя_бота")
-    Component(recordConversation, "recordConversationUseCase", "TypeScript", "Записывает входящий текст до ответа и ответ после подтверждения Telegram. Ошибку записи пишет в лог")
+    Component(recordConversation, "recordConversationUseCase", "TypeScript", "Передаёт сообщение адаптеру журнала и пишет ошибку записи в лог")
     Component(sendRecordedReply, "sendRecordedReply", "TypeScript", "Отправляет текст или фото и передаёт дату и идентификатор успешного ответа в журнал")
     Component(useCases, "Пользовательские сценарии", "TypeScript", "Обрабатывают /start, /convert, /weather, /joke, /dog, /time, /population и нераспознанные сообщения")
   }
   Boundary(adapters, "supabase/src/adapters/") {
     Component(telegram_client, "telegramApiClient", "TypeScript", "Запрашивает имя бота и отправляет сообщения и фото")
-    Component(messageLogRepository, "messageLogRepository", "TypeScript", "Записывает сообщения с временем Telegram. Повтор той же пары chat ID и message ID пропускает")
+    Component(messageLogRepository, "messageLogRepository", "TypeScript", "Записывает сообщения с таймаутом в 2 секунды. Пропускает повторы по паре chat ID и message ID")
     Component(dataClients, "Клиенты внешних сервисов", "TypeScript", "Получают курсы, погоду, шутки, фото, часовые пояса и население")
   }
 }
 
 Rel(telegram, handler, "Передаёт обновление с секретом", "HTTPS POST /functions/v1/telegram-webhook")
 Rel(handler, config, "Читает ожидаемый секрет вебхука")
-Rel(handler, routes, "Разбирает обновление и запускает маршрутизацию, при необходимости передаёт имя бота")
-Rel(handler, resolveBotUsername, "Передаёт суффикс команды и получает имя бота")
+Rel(handler, routes, "Разбирает обновление и подготавливает вызов сценария")
+Rel(handler, processUpdate, "Передаёт разобранное сообщение и подготовленный вызов")
+Rel(routes, useCases, "Подготавливает вызовы с именованными аргументами")
+Rel(processUpdate, recordConversation, "Передаёт входящий текст до выполнения команды")
+Rel(processUpdate, resolveBotUsername, "Передаёт суффикс команды")
 Rel(resolveBotUsername, telegram_client, "Запрашивает имя бота при первом обращении с суффиксом")
-Rel(handler, recordConversation, "Передаёт входящее текстовое сообщение до запуска маршрута")
-Rel(routes, useCases, "Выбирает сценарий и передаёт аргументы")
+Rel(processUpdate, useCases, "Запускает подготовленный сценарий")
 Rel(useCases, presenters, "Передают результат для форматирования")
 Rel(useCases, sendRecordedReply, "Передают текст или URL фото для отправки")
 Rel(sendRecordedReply, telegram_client, "Отправляет ответ и получает подтверждение")

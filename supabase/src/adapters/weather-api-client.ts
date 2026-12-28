@@ -1,4 +1,5 @@
 import { config } from '../config.ts';
+import type { Weather } from '../types/command-results.ts';
 import { fetchWithTimeout } from './fetch-with-timeout.ts';
 
 export const CITY_NOT_FOUND = 'CITY_NOT_FOUND';
@@ -18,7 +19,7 @@ type WeatherResponse = {
 };
 
 export const weatherApiClient = {
-  async getCurrent(city: string) {
+  async getCurrent(city: string): Promise<Weather> {
     if (!config.weatherApiKey) {
       throw new Error('WeatherAPI key missing');
     }
